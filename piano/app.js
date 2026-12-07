@@ -1,4 +1,4 @@
-const APPV = "20261207g";
+const APPV = "20261207h";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -1028,11 +1028,11 @@ const SONGS_W2 = {
    くりーとが「ターあー」と くろ（しろ）を ひく →「さん、はい！」→ こどもが 1かい ひく。タイミングの はんていは しない */
 function playAlong(sc, o) {
   const isK = SONGS_W2[o.song].color === "k";
-  sc.innerHTML = C2_TAG + `<div class="today ${isK ? "tk" : "tw"}">はい、${isK ? "くろ" : "しろ"}！</div>` + hero(o.intro) +
+  sc.innerHTML = C2_TAG + `<div class="today ${isK ? "tk" : "tw"}">はい、${isK ? "くろ" : "しろ"}！</div>` + `<div class="hero">${kuri()}${bubble(o.intro)}</div>` +
     `<div class="cue" id="cue"><span>${isK ? "くろ" : "しろ"}</span></div>`;
   const cueEl = sc.querySelector("#cue"), say = document.createElement("div"); say.className = "say"; say.innerHTML = "&nbsp;";
   const N = byAge(new Array(8).fill(0), 3).length, dots = dotsEl(N);
-  let r = 0, turn = false, timers = [], stopPad = null, lastWrong = 0, wait = 0;
+  let r = 0, turn = false, timers = [], stopPad = null, lastWrong = 0, waitT = 0;
   const T = (f, ms) => timers.push(setTimeout(f, ms));
   const keysOf = isK ? [49, 51, 54, 56, 58, 61, 63, 66, 68, 70] : [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71];
   const kb = keyboard(48, 2, (m, el, real) => {
@@ -1040,25 +1040,33 @@ function playAlong(sc, o) {
     if (!real) P.play(m, 0, good ? 1.4 : .3, good ? .28 : .12);
     if (!turn) return;
     if (!good) { const t = Date.now(); if (t - lastWrong > 1500) { lastWrong = t; say.className = "say ng"; say.textContent = isK ? "それは しろ だよ。くろ だよ！" : "それは くろ だよ。しろ だよ！"; } return; }
-    turn = false; clearTimeout(wait); dots.children[r].classList.add("on"); cueEl.classList.remove("go"); cueEl.classList.add("hit");
+    turn = false; clearTimeout(waitT); dots.children[r].classList.add("on"); cueEl.classList.remove("go"); cueEl.classList.add("hit");
     if (el) { el.classList.remove("found"); void el.offsetWidth; el.classList.add("found"); setTimeout(() => el.classList.remove("found"), 600); }
     say.className = "say ok"; say.textContent = "いいね！"; earn(1, el || cueEl);
     r++; T(r >= N ? finish : round, 1500);
   });
   kb.classList.add("tall", isK ? "only-k" : "only-w");
+  /* はじめるボタンは けんばんの うえ（スクロール しなくても みえる） */
+  const startBtn = document.createElement("button"); startBtn.className = "btn big"; startBtn.textContent = "▶ はじめる"; sc.appendChild(startBtn);
   sc.appendChild(realKeysSwitch(sc, kb, kb.onKey)); sc.appendChild(kb); sc.appendChild(say); sc.appendChild(dots);
-  const startBtn = document.createElement("button"); startBtn.className = "btn big"; startBtn.textContent = "はじめる"; sc.appendChild(startBtn);
+  /* 1かい＝4拍：①②「たーあー」（くりーと）③「さん」④「はい」→ つぎの ①で こどもが ひく。
+     ずっと やさしい 拍（コッ・コッ）と ストリングスが ながれる */
+  const BEAT = 60 / 66;
+  const tick = (when, acc) => { const c = P.ac(); if (!c) return; const o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.value = acc ? 1500 : 1100;
+    g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(acc ? .16 : .1, when + .004); g.gain.exponentialRampToValueAtTime(.0001, when + .07); o.connect(g); g.connect(c.destination); o.start(when); o.stop(when + .1); };
   function round() {
-    cueEl.classList.remove("hit", "go"); turn = false;
-    /* くりーとの ばん：ながい 音（ター）を 1つ */
-    const m = keysOf[Math.floor(Math.random() * keysOf.length)], e = kb.els[m];
-    say.className = "say"; say.textContent = "ター…"; if (!playVoice("I3")) { }
-    P.play(m, .05, 1.6, .3);
-    if (window.MisoListen) MisoListen.mute(3400);
-    /* さん、はい！ → こどもの ばん */
-    T(() => { say.textContent = "さん、はい！"; playVoice("D13"); }, 1900);
+    cueEl.classList.remove("hit", "go"); turn = false; say.className = "say";
+    const c = P.ac(), t0 = (c ? c.currentTime : 0) + .15;
+    for (let b = 0; b < 6; b++) tick(t0 + b * BEAT, b % 4 === 0);
+    /* くりーとの ばん：ながい 音（ター）を 1つ（2拍） */
+    const m = keysOf[Math.floor(Math.random() * keysOf.length)];
+    P.play(m, .15, BEAT * 2, .3); playVAt("I3", t0); say.textContent = "たーあー";
+    if (window.MisoListen) MisoListen.mute((BEAT * 4 + .3) * 1000);
+    /* ③さん ④はい（テンポに あわせて） */
+    countIn("D13", t0 + BEAT * 2, BEAT);
+    T(() => { say.textContent = "さん、はい！"; }, (.15 + BEAT * 2) * 1000);
     T(() => { turn = true; cueEl.classList.add("go"); say.textContent = isK ? "くろ を ひいてね" : "しろ を ひいてね";
-      wait = setTimeout(() => { if (turn) { say.textContent = "ゆっくりで いいよ。もういちど"; T(round, 1200); turn = false; } }, 6000); }, 2900);
+      waitT = setTimeout(() => { if (turn) { turn = false; say.textContent = "ゆっくりで いいよ。もういちど"; T(round, 1400); } }, 6000); }, (.15 + BEAT * 4 - .1) * 1000);
   }
   function finish() {
     if (stopPad) stopPad(); stopPad = null;
@@ -1066,12 +1074,17 @@ function playAlong(sc, o) {
     const again = document.createElement("button"); again.className = "btn light"; again.textContent = "もういちど ひく"; again.onclick = () => go(S.scene); sc.appendChild(again);
     next(sc, "つぎへ", o.next);
   }
-  startBtn.onclick = () => { startBtn.hidden = true; P.ac(); stopPad = pad(isK ? PAD_BLACK : PAD_WHITE, .035); T(round, 1500); };
-  const prev = cleanup; cleanup = () => { turn = false; clearTimeout(wait); timers.forEach(clearTimeout); if (stopPad) stopPad(); if (prev) prev(); };
+  let started = false;
+  const start = async () => { if (started) return; started = true; startBtn.hidden = true; P.ac(); await Promise.all([loadV("I3"), loadV("D13")]);
+    stopPad = pad(isK ? PAD_BLACK : PAD_WHITE, .07); T(round, 1800); };
+  startBtn.onclick = start;
+  /* マイクが ついていても 説明の こえは ながす → おわったら じどうで はじまる */
+  (async () => { await wait(400); if (window.MisoListen && MisoListen.running) MisoListen.mute(9000); await playVoiceThen(isK ? "H1" : "H2", 12000); await wait(500); if (S.scene === o.scene) start(); })();
+  const prev = cleanup; cleanup = () => { turn = false; clearTimeout(waitT); timers.forEach(clearTimeout); if (stopPad) stopPad(); if (prev) prev(); };
 }
-SCENES.w2s1 = sc => playAlong(sc, { song: "joy", next: "w2c",
+SCENES.w2s1 = sc => playAlong(sc, { scene: "w2s1", song: "joy", next: "w2c",
   intro: "くりーとの まねっこ だよ。<br>くりーとが「ターあー」と ひいたら、<br>「さん、はい！」で くろい けんばんを ひいてね。" });
-SCENES.w2s2 = sc => playAlong(sc, { song: "star", next: "w2end",
+SCENES.w2s2 = sc => playAlong(sc, { scene: "w2s2", song: "star", next: "w2end",
   intro: "こんどは しろい けんばんで まねっこ！<br>「さん、はい！」で ひいてね。" });
 
 SCENES.w2end = sc => {
