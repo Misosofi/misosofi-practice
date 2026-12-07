@@ -232,3 +232,16 @@ body.quiet .fill-word, body.quiet .fill-cat, body.quiet .fill-tap, body.quiet .r
 .lr img.up{transform:translateY(-18px) scale(1.08);opacity:1}
 .apples-img{max-width:86%;max-height:42vh}
 .hand-img{max-width:80%;max-height:42vh}
+
+/* ホーム＝導入編の本の表紙と同じ（2026-12-07） */
+body.home-cover{background:#FFD932}
+body.home-cover .paper{display:none}
+.cover{text-align:center;color:#111;padding-top:4px}
+.cv-sub{font-size:14px;font-weight:700;color:#222}
+.cv-title{font-size:38px;font-weight:700;margin:0;letter-spacing:.03em;line-height:1.25}
+.cv-art{position:relative;margin:6px auto 0;width:min(62vw,250px)}
+.cv-art img{width:100%;display:block}
+.cv-badge{position:absolute;right:-22%;top:46%;background:#F2A9A0;color:#fff;border-radius:999px;padding:4px 14px;font-size:16px;font-weight:700}
+.cv-brand{font-size:13px;font-weight:700;margin:4px 0 10px}
+body.home-cover .top{background:transparent;box-shadow:none}
+html:has(body.home-cover){background:#FFD932}

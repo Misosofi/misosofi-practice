@@ -1,4 +1,4 @@
-const APPV = "20261207c";
+const APPV = "20261207d";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -196,7 +196,7 @@ const SEQ = {
 };
 const seqOf = name => { for (const k in SEQ) { const i = SEQ[k].indexOf(name); if (i >= 0) return { list: SEQ[k], i }; } return null; };
 function drawSteps(name) {
-  const home = name === "home", hb = $("homeBtn"), st = $("steps");
+  const home = name === "home", hb = $("homeBtn"), st = $("steps"); document.body.classList.toggle("home-cover", home);
   if (hb) hb.hidden = home;
   const q = seqOf(name); if (!st) return;
   if (!q || home) { st.hidden = true; return; }
@@ -214,9 +214,9 @@ function stepGo(dir) {
 const next = (sc, label, to, cls = "") => { const b = document.createElement("button"); b.className = "btn big " + cls; b.textContent = label; b.onclick = () => { P.ac(); go(to); }; sc.appendChild(b); return b; };
 
 SCENES.home = sc => {
-  sc.innerHTML = `<h1 class="title"><small>みそそっフィ</small>ピアノのえほん</h1>
-    <div class="endpic">${kuri("dance")}</div>
-    <p class="small">ピアノといっしょに あそぼう！</p><div class="grow"></div>`;
+  sc.innerHTML = `<div class="cover"><div class="cv-sub">おうちでまなべる</div><h1 class="cv-title">ピアノのえほん</h1>
+    <div class="cv-art"><img src="${ART}cover_tree.webp" alt=""><span class="cv-badge">導入編</span></div>
+    <div class="cv-brand">みそそっフィ</div></div>`;
   if (!S.name) { const b = next(sc, "はじめる", "intro1"); b.addEventListener("click", () => P.load()); return; }
   /* つづきから はじめる */
   if (S.last && SCENES[S.last] && S.last !== "home") {
