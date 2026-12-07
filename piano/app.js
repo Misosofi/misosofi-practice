@@ -1,4 +1,4 @@
-const APPV = "20261207a";
+const APPV = "20261207b";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -268,15 +268,15 @@ SCENES.introGP = sc => {
   let t = null;
   const prev = cleanup; cleanup = () => { clearInterval(t); if (prev) prev(); };
   tapSteps(sc, [
-    { html: `<div class="hand">✊</div>`, say: "グー、できるかな？" },
+    { html: `<img class="hand-img" src="${ART}hand_gu.webp" alt="">`, say: "グー、できるかな？" },
     { html: `<img class="hand-img" src="${ART}hands_pa.webp" alt="">`, say: "パー、できるかな？" },
-    { html: `<div class="hand" id="gp">✊</div>`, say: "グー、パー、グー、パー！",
-      onShow: box => { let k = 0; clearInterval(t); t = setInterval(() => { const h = box.querySelector("#gp"); if (!h) return clearInterval(t); h.textContent = ++k % 2 ? "🖐️" : "✊"; if (k >= 7) clearInterval(t); }, 650); } }
+    { html: `<img class="hand-img" id="gp" src="${ART}hand_gu.webp" alt="">`, say: "グー、パー、グー、パー！",
+      onShow: box => { let k = 0; clearInterval(t); t = setInterval(() => { const h = box.querySelector("#gp"); if (!h) return clearInterval(t); h.src = ART + (++k % 2 ? "hands_pa.webp" : "hand_gu.webp"); if (k >= 7) clearInterval(t); }, 650); } }
   ], "introLR");
 };
 SCENES.introLR = sc => {
   /* みぎて・ひだりては ことば でなく、ことりさん（たかい・みぎ）と ぞうさん（ひくい・ひだり）の めじるしで */
-  const two = on => `<div class="lr"><img class="${on === "L" ? "up" : ""}" src="${ART}elephant_m.webp" alt=""><img class="${on === "R" ? "up" : ""}" src="${ART}bird.webp" alt=""></div>`;
+  const two = on => `<div class="lr"><img class="${on === "L" ? "up" : ""}" src="${ART}elephant_m.webp" alt=""><img class="${on === "R" ? "up" : ""}" src="${ART}bird_m.webp" alt=""></div>`;
   tapSteps(sc, [
     { html: two("R"), say: "こっちは、ことりさんの おてて。", onShow: () => P.play(84, 0, .6, .2) },
     { html: two("L"), say: "こっちは、ぞうさんの おてて。", onShow: () => P.play(36, 0, .8, .25) },
@@ -695,7 +695,7 @@ SCENES.l2d = sc => {
     { k: "hi", text: "みんなの ピアノで、いちばん たかい ところの ふたつの くろい けんばんを、みぎてで グーを つくって「たんたん！」", ok: m => m >= 73, img: "bird.webp", after: "たかい おとは ことりさんの ように かわいい おと だったかな？" },
     { k: "lo", text: "こんどは いちばん ひくい ところの ふたつの くろい けんばんを、ひだりてで グーを つくって「たんたん！」", ok: m => m <= 51, img: "elephant.webp", after: "ひくい おとは ぞうさんの ように、おおきな ふとい おと だったかな？" }];
   let i = 0, hits = 0, lastAt = 0, done = false, screen = null;
-  sc.innerHTML = L2_TAG + `<div class="hero"><img class="kuri" id="l2dImg" src="${ART}bird.webp" alt=""><div class="bubble" id="l2dB"></div></div>
+  sc.innerHTML = L2_TAG + `<div class="hero"><img class="kuri" id="l2dImg" src="${ART}bird_m.webp" alt=""><div class="bubble" id="l2dB"></div></div>
     <div class="mic" id="mic"><div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="#4F8DBA" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
     <div class="taps"><span>たん</span><span>たん</span></div></div><div class="say" id="say">&nbsp;</div><div class="grow"></div>`;
   const say = sc.querySelector("#say"), mic = sc.querySelector("#mic"), taps = sc.querySelectorAll(".taps span");
@@ -802,7 +802,7 @@ SCENES.l2g = sc => {
 
 SCENES.l2end = sc => {
   sc.innerHTML = L2_TAG + heroN("きょうは、たかい おと と ひくい おと が わかったね！<br>よく がんばりました！<br>また あした、あおうね！", "dance") +
-    `<div class="endpic"><img src="${ART}elephant_m.webp" alt="" style="max-height:130px"><img src="${ART}bird.webp" alt="" style="max-height:110px"></div>
+    `<div class="endpic"><img src="${ART}elephant_m.webp" alt="" style="max-height:130px"><img src="${ART}bird_m.webp" alt="" style="max-height:110px"></div>
 `;
   P.chord([60, 64, 67, 72], 0, 1.6, 0.22);
   lessonResult(sc, "l2", "l2a", "g3", "つぎの レッスンへ（ふたつ・みっつの きょく）");
