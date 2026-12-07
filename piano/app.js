@@ -1,4 +1,4 @@
-const APPV = "20261207d";
+const APPV = "20261207e";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -240,26 +240,31 @@ function tapSteps(sc, steps, nextSc) {
   /* steps: [{html, say, onShow}]。画面を タップすると つぎへ */
   let i = 0;
   const box = document.createElement("div"); box.className = "istage"; sc.appendChild(box);
-  const tip = document.createElement("div"); tip.className = "itap"; tip.textContent = "▶"; sc.appendChild(tip);
-  const show = () => { const st = steps[i]; box.innerHTML = st.html; box.classList.remove("pop"); void box.offsetWidth; box.classList.add("pop"); if (st.say) speak(st.say); if (st.onShow) st.onShow(box); };
-  const adv = e => { if (e && e.target.closest(".kbd, .keys")) return; P.ac(); if (++i >= steps.length) go(nextSc); else show(); };
-  box.onclick = adv; tip.onclick = adv; show();
+  const gd = document.createElement("div"); gd.className = "iguide"; sc.appendChild(gd);
+  const nb = document.createElement("button"); nb.type = "button"; nb.className = "btn"; nb.textContent = "つぎへ"; sc.appendChild(nb);
+  const show = () => { const st = steps[i]; box.innerHTML = st.html; box.classList.remove("pop"); void box.offsetWidth; box.classList.add("pop"); gd.innerHTML = st.guide ? `<b>おうちのひとへ</b>${st.guide}` : ""; if (st.say) speak(st.say); if (st.onShow) st.onShow(box); };
+  /* 絵を タップ → もういちど いう。つぎへは ボタンだけ（子どもが さわっても とばない） */
+  box.onclick = e => { if (e.target.closest(".kbd, .keys")) return; P.ac(); const st = steps[i]; if (st.say) speak(st.say); };
+  nb.onclick = () => { P.ac(); if (++i >= steps.length) go(nextSc); else show(); }; show();
 }
 SCENES.introW = sc => {
   /* しろ と くろ：画面いっぱいの 色だけ */
   const steps = ["w", "k"]; let i = 0;
   const fill = document.createElement("div"); fill.className = "fill"; document.body.appendChild(fill);
   const prev = cleanup; cleanup = () => { fill.remove(); if (prev) prev(); };
-  const show = () => { const w = steps[i] === "w"; fill.className = "fill " + (w ? "white" : "black"); fill.innerHTML = ""; speak(w ? "まっしろ。これは、しろ、だよ。" : "まっくろ。これは、くろ、だよ。"); };
-  fill.onclick = () => { P.ac(); if (++i >= steps.length) go("intro4"); else show(); };
+  const show = () => { const w = steps[i] === "w"; fill.className = "fill " + (w ? "white" : "black");
+    fill.innerHTML = `<div class="grow"></div><div class="iguide">${w ? "<b>おうちのひとへ</b>画面の しろを ゆびさして「しろ」と いっしょに いってください。" : "<b>おうちのひとへ</b>こんどは「くろ」と いっしょに いってください。"}</div><button type="button" class="btn">つぎへ</button>`;
+    speak(w ? "まっしろ。これは、しろ、だよ。" : "まっくろ。これは、くろ、だよ。");
+    fill.querySelector(".btn").onclick = e => { e.stopPropagation(); P.ac(); if (++i >= steps.length) go("intro4"); else show(); }; };
+  fill.onclick = e => { if (e.target.closest(".btn")) return; P.ac(); speak(steps[i] === "w" ? "まっしろ。これは、しろ、だよ。" : "まっくろ。これは、くろ、だよ。"); };
   show();
 };
 const APPLES = n => `<img class="apples-img" src="${ART}apples${n}.webp" alt="">`;
 SCENES.intro23 = sc => {
   tapSteps(sc, [
-    { html: APPLES(2), say: "りんごが ふたつ。" },
-    { html: APPLES(3), say: "りんごが みっつ。" },
-    { html: `<div class="kbdslot"></div>`, say: "くろい けんばんにも、ふたつ と みっつが あるよ。さわってみてね。",
+    { html: APPLES(2), say: "りんごが ふたつ。", guide: "りんごを ゆびさしながら「ひとつ、ふたつ」と いっしょに かぞえてあげてください。" },
+    { html: APPLES(3), say: "りんごが みっつ。", guide: "こんどは「ひとつ、ふたつ、みっつ」と いっしょに かぞえてください。" },
+    { html: `<div class="kbdslot"></div>`, say: "くろい けんばんにも、ふたつ と みっつが あるよ。さわってみてね。", guide: "お子さまに 画面の くろい けんばんを さわらせてください。ふたつ・みっつが まとめて なります。",
       onShow: box => { const kb = keyboard(48, 2, (m, el) => { if (isBlack(m)) { P.chord(groupOf(m).keys, 0, .7, .2); groupOf(m).keys.forEach(k => { const e = kb.els[k]; e.classList.remove("found"); void e.offsetWidth; e.classList.add("found"); setTimeout(() => e.classList.remove("found"), 500); }); } else P.play(m, 0, .6, .22); });
         kb.classList.add("tall"); box.querySelector(".kbdslot").appendChild(kb); } }
   ], "introGP");
@@ -268,9 +273,9 @@ SCENES.introGP = sc => {
   let t = null;
   const prev = cleanup; cleanup = () => { clearInterval(t); if (prev) prev(); };
   tapSteps(sc, [
-    { html: `<img class="hand-img" src="${ART}hand_gu.webp" alt="">`, say: "グー、できるかな？" },
-    { html: `<img class="hand-img" src="${ART}hands_pa.webp" alt="">`, say: "パー、できるかな？" },
-    { html: `<img class="hand-img" id="gp" src="${ART}hand_gu.webp" alt="">`, say: "グー、パー、グー、パー！",
+    { html: `<img class="hand-img" src="${ART}hand_gu.webp" alt="">`, say: "グー、できるかな？", guide: "お子さまと いっしょに、手で グーを つくってください（画面は さわりません）。" },
+    { html: `<img class="hand-img" src="${ART}hands_pa.webp" alt="">`, say: "パー、できるかな？", guide: "いっしょに、手を パーに ひらいてください。" },
+    { html: `<img class="hand-img" id="gp" src="${ART}hand_gu.webp" alt="">`, say: "グー、パー、グー、パー！", guide: "絵に あわせて、グー・パーを いっしょに くりかえしてください。",
       onShow: box => { let k = 0; clearInterval(t); t = setInterval(() => { const h = box.querySelector("#gp"); if (!h) return clearInterval(t); h.src = ART + (++k % 2 ? "hands_pa.webp" : "hand_gu.webp"); if (k >= 7) clearInterval(t); }, 650); } }
   ], "introLR");
 };
@@ -278,25 +283,23 @@ SCENES.introLR = sc => {
   /* みぎて・ひだりては ことば でなく、ことりさん（たかい・みぎ）と ぞうさん（ひくい・ひだり）の めじるしで */
   const two = on => `<div class="lr"><img class="${on === "L" ? "up" : ""}" src="${ART}elephant_m.webp" alt=""><img class="${on === "R" ? "up" : ""}" src="${ART}bird_m.webp" alt=""></div>`;
   tapSteps(sc, [
-    { html: two("R"), say: "こっちは、ことりさんの おてて。", onShow: () => P.play(84, 0, .6, .2) },
-    { html: two("L"), say: "こっちは、ぞうさんの おてて。", onShow: () => P.play(36, 0, .8, .25) },
-    { html: two("R"), say: "ことりさんの おてて、あげてね！" },
-    { html: two("L"), say: "ぞうさんの おてて、あげてね！" }
+    { html: two("R"), say: "こっちは、ことりさんの おてて。", guide: "お子さまの みぎてを さわって「ことりさんの おてて」と 教えてあげてください。", onShow: () => P.play(84, 0, .6, .2) },
+    { html: two("L"), say: "こっちは、ぞうさんの おてて。", guide: "ひだりてを さわって「ぞうさんの おてて」と 教えてあげてください。", onShow: () => P.play(36, 0, .8, .25) },
+    { html: two("R"), say: "ことりさんの おてて、あげてね！", guide: "お子さまが みぎてを あげられたら、ほめてあげてください。まちがえても だいじょうぶ。" },
+    { html: two("L"), say: "ぞうさんの おてて、あげてね！", guide: "ひだりてを あげられたら、ほめてあげてください。" }
   ], "intro5");
 };
 SCENES.intro1 = sc => {
   sc.innerHTML = hero("こんにちは！ぼくの なまえは、くりーと。<br>くろねこの くりーと だよ。<br>みんなの なまえは、なにかな？") +
     `<input class="name" id="nm" maxlength="12" placeholder="なまえ" value="${esc(S.name)}" autocomplete="off">
      <div class="sfx"><span class="small">よびかた</span>${["ちゃん", "くん", ""].map(x => `<button type="button" class="btn light${(S.suffix ?? "ちゃん") === x ? " on" : ""}" data-x="${x}">${x || "なし"}</button>`).join("")}</div>
-     <div class="namerec card"><div class="small" style="text-align:left">おうちのひとへ：お子さまの なまえを、よぶように 録音してください（例「ゆいちゃーん！」）。くりーとが ときどき この声で よびます。</div>
-       <div class="row"><button type="button" class="btn sky" id="nrec">● なまえを 録音</button><button type="button" class="btn light" id="nplay">▶ 聞く</button></div></div>
      <p class="small">おうちのひとが いれてあげてね</p><div class="grow"></div>`;
   const b = next(sc, "つぎへ", "intro2"); const nmEl = sc.querySelector("#nm");
   if (S.suffix === undefined) S.suffix = "ちゃん";
   sc.querySelectorAll(".sfx .btn").forEach(x => x.onclick = () => { S.suffix = x.dataset.x; save(); sc.querySelectorAll(".sfx .btn").forEach(y => y.classList.toggle("on", y === x)); });
   const upd = () => { b.disabled = !nmEl.value.trim(); }; nmEl.oninput = upd; upd();
   b.addEventListener("click", () => { S.name = nmEl.value.trim(); save(); }, true);
-  const rb = sc.querySelector("#nrec"), pb = sc.querySelector("#nplay"); pb.disabled = !nameBlob; nameLoad().then(() => { pb.disabled = !nameBlob; });
+  const rb = null, pb = null; if (rb) {
   let rec = null;
   rb.onclick = async () => {
     if (rec && rec.state === "recording") { rec.stop(); return; }
@@ -306,7 +309,7 @@ SCENES.intro1 = sc => {
     rec.onstop = async () => { st.getTracks().forEach(t => t.stop()); const bl = new Blob(ch, { type: rec.mimeType || mt }); if (bl.size > 800) { await nameSave(bl); pb.disabled = false; } rb.textContent = "● もういちど 録音"; rb.classList.remove("on"); };
     rec.start(250); rb.textContent = "■ とめる"; rb.classList.add("on"); setTimeout(() => { if (rec.state === "recording") rec.stop(); }, 4000);
   };
-  pb.onclick = () => playName();
+  pb.onclick = () => playName(); }
 };
 
 SCENES.intro2 = sc => {
