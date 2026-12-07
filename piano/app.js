@@ -1,4 +1,4 @@
-const APPV = "20261125a";
+const APPV = "20261207a";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -41,7 +41,7 @@ function burst(el) {
   }
 }
 /* くりーとの 絵は 場面ごとに かえる（同じ絵ばかりに ならないように） */
-const KURI = ["kuriito_dance.webp", "kuriito_dance_flip.webp", "kuriito_sit.webp"];
+const KURI = ["kuriito_m.webp", "kuriito_m_flip.webp"];   /* みそそっフィの くりーと（ピアノブック1の え） */
 const kuriPick = () => { let h = 0; for (const c of S.scene || "") h = (h * 31 + c.charCodeAt(0)) >>> 0; return KURI[h % KURI.length]; };
 const kuri = (cls = "") => `<img class="kuri ${cls}" src="${ART}${kuriPick()}" alt="くろねこのくりーと">`;
 const bubble = (html, who = "くりーと") => `<div class="bubble"><span class="who">${who}</span>${html}</div>`;
@@ -254,7 +254,7 @@ SCENES.introW = sc => {
   fill.onclick = () => { P.ac(); if (++i >= steps.length) go("intro4"); else show(); };
   show();
 };
-const APPLES = n => `<div class="apples a${n}">${"<span>🍎</span>".repeat(n)}</div>`;
+const APPLES = n => `<img class="apples-img" src="${ART}apples${n}.webp" alt="">`;
 SCENES.intro23 = sc => {
   tapSteps(sc, [
     { html: APPLES(2), say: "りんごが ふたつ。" },
@@ -269,14 +269,14 @@ SCENES.introGP = sc => {
   const prev = cleanup; cleanup = () => { clearInterval(t); if (prev) prev(); };
   tapSteps(sc, [
     { html: `<div class="hand">✊</div>`, say: "グー、できるかな？" },
-    { html: `<div class="hand">🖐️</div>`, say: "パー、できるかな？" },
+    { html: `<img class="hand-img" src="${ART}hands_pa.webp" alt="">`, say: "パー、できるかな？" },
     { html: `<div class="hand" id="gp">✊</div>`, say: "グー、パー、グー、パー！",
       onShow: box => { let k = 0; clearInterval(t); t = setInterval(() => { const h = box.querySelector("#gp"); if (!h) return clearInterval(t); h.textContent = ++k % 2 ? "🖐️" : "✊"; if (k >= 7) clearInterval(t); }, 650); } }
   ], "introLR");
 };
 SCENES.introLR = sc => {
   /* みぎて・ひだりては ことば でなく、ことりさん（たかい・みぎ）と ぞうさん（ひくい・ひだり）の めじるしで */
-  const two = on => `<div class="lr"><img class="${on === "L" ? "up" : ""}" src="${ART}elephant.webp" alt=""><img class="${on === "R" ? "up" : ""}" src="${ART}bird.webp" alt=""></div>`;
+  const two = on => `<div class="lr"><img class="${on === "L" ? "up" : ""}" src="${ART}elephant_m.webp" alt=""><img class="${on === "R" ? "up" : ""}" src="${ART}bird.webp" alt=""></div>`;
   tapSteps(sc, [
     { html: two("R"), say: "こっちは、ことりさんの おてて。", onShow: () => P.play(84, 0, .6, .2) },
     { html: two("L"), say: "こっちは、ぞうさんの おてて。", onShow: () => P.play(36, 0, .8, .25) },
@@ -802,7 +802,7 @@ SCENES.l2g = sc => {
 
 SCENES.l2end = sc => {
   sc.innerHTML = L2_TAG + heroN("きょうは、たかい おと と ひくい おと が わかったね！<br>よく がんばりました！<br>また あした、あおうね！", "dance") +
-    `<div class="endpic"><img src="${ART}elephant.webp" alt="" style="max-height:130px"><img src="${ART}bird.webp" alt="" style="max-height:110px"></div>
+    `<div class="endpic"><img src="${ART}elephant_m.webp" alt="" style="max-height:130px"><img src="${ART}bird.webp" alt="" style="max-height:110px"></div>
 `;
   P.chord([60, 64, 67, 72], 0, 1.6, 0.22);
   lessonResult(sc, "l2", "l2a", "g3", "つぎの レッスンへ（ふたつ・みっつの きょく）");

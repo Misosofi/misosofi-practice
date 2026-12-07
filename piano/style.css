@@ -230,3 +230,5 @@ body.quiet .fill-word, body.quiet .fill-cat, body.quiet .fill-tap, body.quiet .r
 .lr{display:flex;justify-content:space-between;align-items:flex-end;width:100%;gap:12px}
 .lr img{width:46%;max-width:220px;transition:transform .3s, opacity .3s;opacity:.45}
 .lr img.up{transform:translateY(-18px) scale(1.08);opacity:1}
+.apples-img{max-width:86%;max-height:42vh}
+.hand-img{max-width:80%;max-height:42vh}
