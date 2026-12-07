@@ -45,7 +45,7 @@
     const recent = det.recent; let rmin = Infinity; for (const v of recent) if (v < rmin) rmin = v;
     const jump = recent.length >= 2 ? db - recent[recent.length - 2] : 0;
     if (db > o.gate && now > det.refractoryUntil && now > L.muteUntil && recent.length >= 4 && (db > rmin + o.rise || (jump >= 3 && db > rmin + 2))) {
-      det.strong = db > rmin + o.rise; det.armed = true; det.armedAt = now; det.hist = []; det.refractoryUntil = now + 180;
+      det.strong = db > rmin + o.rise; det.armed = true; det.armedAt = now; det.hist = []; det.guess = []; det.refractoryUntil = now + 180;
     }
     recent.push(db); if (recent.length > 18) recent.shift();
     let f = null;
@@ -59,7 +59,9 @@
     let stable = null; if (det.stableHist.length >= o.stable) { const v = det.stableHist[0]; if (v !== null && det.stableHist.every(x => x === v)) stable = v; }
     const emit = m => { det.armed = false; det.lastMidi = m; det.lastAt = now; det.stableHist = []; det.refractoryUntil = Math.max(det.refractoryUntil, now + 150); det.recent.length = 0; if (L.onNote) L.onNote(m); };
     if (det.armed) {
-      if (now - det.armedAt > 600) det.armed = false;
+      if (f && f.clarity >= 0.5) det.guess.push(f.midi);
+      /* 音の立ち上がりは あったのに 高さが はっきりしない（グーで いくつか いっしょに たたいた など）→ onHit で しらせる */
+      if (now - det.armedAt > 600) { det.armed = false; if (L.onHit && now > L.muteUntil) { const g = det.guess || []; const cnt = {}; let best = null; g.forEach(m => { cnt[m] = (cnt[m] || 0) + 1; if (best === null || cnt[m] > cnt[best]) best = m; }); L.onHit(best); } }
       else if (clear) {
         det.hist.push(f.midi); const n2 = det.hist.length;
         if (n2 >= o.stable) {
@@ -77,7 +79,7 @@
   }
 
   L.start = async function (cb = {}) {
-    L.stop(); L.onNote = cb.onNote || null; L.onLevel = cb.onLevel || null;
+    L.stop(); L.onNote = cb.onNote || null; L.onLevel = cb.onLevel || null; L.onHit = cb.onHit || null;
     const AC = window.AudioContext || window.webkitAudioContext;
     L.ctx = (window.MisoPiano && MisoPiano.ac()) || L.ctx || new AC();
     try { await Promise.race([L.ctx.resume(), new Promise(r => setTimeout(r, 1500))]); } catch (e) { }

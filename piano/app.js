@@ -1,4 +1,4 @@
-const APPV = "20261207h";
+const APPV = "20261207i";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -458,7 +458,7 @@ SCENES.sk4 = sc => pickScene(sc, { intro: "", n: 4, cls: "pair", next: "sk5", as
 /* ----- キーボード（ほんものの楽器）で やる：マイクで 聞いて、画面の けんばんと 同じ ように あつかう -----
    小さい子は iPad の 画面を たたくより、おもちゃの キーボードや ピアノを たたく ほうが かんたん。
    黒鍵と白鍵の 音の ちがいを、アプリが 聞き分ける。 */
-function realKeysSwitch(sc, kb, onKey, label = "ピアノで やる") {
+function realKeysSwitch(sc, kb, onKey, label = "ピアノで やる", hitKey = null) {
   const row = document.createElement("div"); row.className = "mic-switch";
   row.innerHTML = `<button class="btn sky" type="button">🎹 ${label}</button><span class="small mic-state">がめんの けんばんでも できるよ</span><div class="mic-lv"><b></b></div>`;
   const btn = row.querySelector("button"), st = row.querySelector(".mic-state");
@@ -467,7 +467,9 @@ function realKeysSwitch(sc, kb, onKey, label = "ピアノで やる") {
     if (on) { MisoListen.stop(); on = false; btn.textContent = "🎹 " + label; st.textContent = "がめんの けんばんでも できるよ"; row.classList.remove("on"); return; }
     try {
       MisoListen.opt.low = 28; MisoListen.opt.maxHz = 4200;
-      const lv = row.querySelector(".mic-lv b"); await MisoListen.start({ onLevel: x => { lv.style.width = Math.max(0, Math.min(100, Math.round(((x || -90) + 60) * 2))) + "%"; }, onNote: m => { const v = kb.low + (m % 12); const el = kb.els[v]; if (el) { el.classList.remove("heard"); void el.offsetWidth; el.classList.add("heard"); } onKey(v, el, true); } });
+      const lv = row.querySelector(".mic-lv b"); await MisoListen.start({ onLevel: x => { lv.style.width = Math.max(0, Math.min(100, Math.round(((x || -90) + 60) * 2))) + "%"; }, onNote: m => { const v = kb.low + (m % 12); const el = kb.els[v]; if (el) { el.classList.remove("heard"); void el.offsetWidth; el.classList.add("heard"); } onKey(v, el, true); },
+        /* たかさが はっきりしない 音（グーで まとめて たたいた など）：hitKey が ある 場面では その けんばんと して かぞえる */
+        onHit: g => { if (hitKey === null) return; const v = (g !== null && isBlack(g)) ? kb.low + (g % 12) : hitKey; const el = kb.els[v]; if (el) { el.classList.remove("heard"); void el.offsetWidth; el.classList.add("heard"); } onKey(v, el, true); } });
       on = true; row.classList.add("on"); btn.textContent = "🎹 きいているよ（とめる）"; st.textContent = "ピアノを ひいてね";
     } catch (e) { st.textContent = "マイクが つかえなかったよ"; }
   };
@@ -489,7 +491,7 @@ SCENES.sk5 = sc => {
   };
   const kb = keyboard(60, 1, (m, el, real) => {
     if (done) return;
-    if (lock) { if (!real) P.play(m, 0, 0.6, isBlack(m) ? 0.28 : 0.2); return; }
+    if (lock) { if (!real) P.play(m, 0, 0.6, isBlack(m) ? 0.28 : 0.2); else if (n > 0) { say.className = "say"; say.textContent = "くりーとの ばん だよ。きいてね"; } return; }
     if (isBlack(m)) {
       if (!real) { P.play(m, 0, 0.6, 0.28); knock(); } el.classList.remove("found"); void el.offsetWidth; el.classList.add("found"); setTimeout(() => el.classList.remove("found"), 300);
       knocks.children[n].classList.add("on"); n++; say.className = "say ok"; say.textContent = n % 2 ? "コン！" : "コン コン！";
@@ -497,7 +499,7 @@ SCENES.sk5 = sc => {
       else if (n % 2 === 0) { lock = true; setTimeout(demo, 900); }
     } else { if (!real) P.play(m, 0, 0.5, 0.15); say.className = "say"; (say.textContent = "それは しろ だよ。くろい けんばん は どこかな？", voice("それは しろ だよ。くろい けんばん は どこかな？")); }
   });
-  kb.classList.add("tall"); sc.appendChild(realKeysSwitch(sc, kb, kb.onKey)); sc.appendChild(kb); sc.appendChild(say); sc.appendChild(knocks);
+  kb.classList.add("tall"); sc.appendChild(realKeysSwitch(sc, kb, kb.onKey, undefined, 61)); sc.appendChild(kb); sc.appendChild(say); sc.appendChild(knocks);
   /* さいしょの せつめいが おわったら はじめる */
   setTimeout(() => { if (S.scene === "sk5" && lock && n === 0) { lock = false; say.textContent = "どうぞ！"; } }, 6000);
 };
@@ -768,7 +770,7 @@ SCENES.l2f = sc => {
   });
   /* 押した けんばんは まんなかの ふたつ（ド♯・レ♯）だけ ひかる */
   kb.els[61].classList.add("glow2"); kb.els[63].classList.add("glow2");
-  sc.appendChild(realKeysSwitch(sc, kb, kb.onKey)); sc.appendChild(kb); sc.appendChild(say); sc.appendChild(dots);
+  sc.appendChild(realKeysSwitch(sc, kb, kb.onKey, undefined, kb.low + 1)); sc.appendChild(kb); sc.appendChild(say); sc.appendChild(dots);
   /* お手本：さん、はい！ → タ タ タン（♪♪♩ テンポ ♩=90） */
   const beat = 60 / 90;
   async function demo() {
@@ -938,7 +940,7 @@ function freePlay(sc, o) {
     }
   });
   kb.classList.add("tall", o.color === "w" ? "only-w" : "only-k");
-  sc.appendChild(realKeysSwitch(sc, kb, kb.onKey)); sc.appendChild(kb); sc.appendChild(meter); sc.appendChild(say);
+  sc.appendChild(realKeysSwitch(sc, kb, kb.onKey, undefined, (o.color === "w" ? kb.low : kb.low + 1))); sc.appendChild(kb); sc.appendChild(meter); sc.appendChild(say);
   const startBtn = document.createElement("button"); startBtn.className = "btn big"; startBtn.textContent = "はじめる"; sc.appendChild(startBtn);
   startBtn.onclick = () => {
     startBtn.hidden = true; P.ac(); playing = true; n = 0; say.className = "say"; say.textContent = "すきなように ひいてね♪";
@@ -1048,7 +1050,7 @@ function playAlong(sc, o) {
   kb.classList.add("tall", isK ? "only-k" : "only-w");
   /* はじめるボタンは けんばんの うえ（スクロール しなくても みえる） */
   const startBtn = document.createElement("button"); startBtn.className = "btn big"; startBtn.textContent = "▶ はじめる"; sc.appendChild(startBtn);
-  sc.appendChild(realKeysSwitch(sc, kb, kb.onKey)); sc.appendChild(kb); sc.appendChild(say); sc.appendChild(dots);
+  sc.appendChild(realKeysSwitch(sc, kb, kb.onKey, undefined, (isK ? kb.low + 1 : kb.low))); sc.appendChild(kb); sc.appendChild(say); sc.appendChild(dots);
   /* 1かい＝4拍：①②「たーあー」（くりーと）③「さん」④「はい」→ つぎの ①で こどもが ひく。
      ずっと やさしい 拍（コッ・コッ）と ストリングスが ながれる */
   const BEAT = 60 / 66;
@@ -1192,7 +1194,7 @@ function rhythmCopy(sc, o) {
   kb.classList.add("tall");
   const cap = document.createElement("div"); cap.className = "small"; cap.style.textAlign = o.hand === "L" ? "left" : "right"; cap.textContent = o.hand === "L" ? "← ひだりての ほう（ひくい ところ）" : "みぎての ほう（たかい ところ）→";
   kb.prepend(cap);
-  sc.appendChild(realKeysSwitch(sc, kb, kb.onKey)); sc.appendChild(kb); sc.appendChild(say); sc.appendChild(dots);
+  sc.appendChild(realKeysSwitch(sc, kb, kb.onKey, undefined, kb.low + 1)); sc.appendChild(kb); sc.appendChild(say); sc.appendChild(dots);
   const startBtn = document.createElement("button"); startBtn.className = "btn big"; startBtn.textContent = "はじめる"; sc.appendChild(startBtn);
   const B = R4_BEAT, bar = B * 3;
   const flash = (keys, ms) => T(() => keys.forEach(k => { kb.els[k].classList.add("glow2"); setTimeout(() => kb.els[k].classList.remove("glow2"), 220); }), ms);
