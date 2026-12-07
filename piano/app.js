@@ -1,4 +1,4 @@
-const APPV = "20261207f";
+const APPV = "20261207g";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -458,17 +458,17 @@ SCENES.sk4 = sc => pickScene(sc, { intro: "", n: 4, cls: "pair", next: "sk5", as
 /* ----- キーボード（ほんものの楽器）で やる：マイクで 聞いて、画面の けんばんと 同じ ように あつかう -----
    小さい子は iPad の 画面を たたくより、おもちゃの キーボードや ピアノを たたく ほうが かんたん。
    黒鍵と白鍵の 音の ちがいを、アプリが 聞き分ける。 */
-function realKeysSwitch(sc, kb, onKey, label = "キーボード・ピアノで やる") {
+function realKeysSwitch(sc, kb, onKey, label = "ピアノで やる") {
   const row = document.createElement("div"); row.className = "mic-switch";
-  row.innerHTML = `<button class="btn sky" type="button">🎹 ${label}</button><span class="small mic-state">がめんの けんばんでも できるよ</span>`;
+  row.innerHTML = `<button class="btn sky" type="button">🎹 ${label}</button><span class="small mic-state">がめんの けんばんでも できるよ</span><div class="mic-lv"><b></b></div>`;
   const btn = row.querySelector("button"), st = row.querySelector(".mic-state");
   let on = false;
   btn.onclick = async () => {
     if (on) { MisoListen.stop(); on = false; btn.textContent = "🎹 " + label; st.textContent = "がめんの けんばんでも できるよ"; row.classList.remove("on"); return; }
     try {
       MisoListen.opt.low = 28; MisoListen.opt.maxHz = 4200;
-      await MisoListen.start({ onNote: m => { const v = kb.low + (m % 12); onKey(v, kb.els[v], true); } });
-      on = true; row.classList.add("on"); btn.textContent = "🎹 きいているよ（とめる）"; st.textContent = "キーボードを ひいてね";
+      const lv = row.querySelector(".mic-lv b"); await MisoListen.start({ onLevel: x => { lv.style.width = Math.max(0, Math.min(100, Math.round(((x || -90) + 60) * 2))) + "%"; }, onNote: m => { const v = kb.low + (m % 12); const el = kb.els[v]; if (el) { el.classList.remove("heard"); void el.offsetWidth; el.classList.add("heard"); } onKey(v, el, true); } });
+      on = true; row.classList.add("on"); btn.textContent = "🎹 きいているよ（とめる）"; st.textContent = "ピアノを ひいてね";
     } catch (e) { st.textContent = "マイクが つかえなかったよ"; }
   };
   const prev = cleanup; cleanup = () => { if (prev) prev(); MisoListen.stop(); MisoListen.opt.low = 45; MisoListen.opt.maxHz = 2200; };
@@ -887,8 +887,8 @@ SCENES.w2a = sc => {
   const say = document.createElement("div"); say.className = "say"; say.innerHTML = "&nbsp;";
   const qs = ["w", "k", "k", "w"].sort(() => Math.random() - .5), dots = dotsEl(qs.length); let q = 0, lock = true;
   const ASK = { w: "しろい けんばんを タップしてね", k: "くろい けんばんを タップしてね" };
-  const kb = keyboard(48, 2, (m, el) => {
-    P.play(m, 0, .6, .25); if (lock) return;
+  const kb = keyboard(48, 2, (m, el, real) => {
+    if (!real) P.play(m, 0, .6, .25); if (lock) return;
     const c = isBlack(m) ? "k" : "w";
     if (c === qs[q]) {
       lock = true; el.classList.add("found"); setTimeout(() => el.classList.remove("found"), 900);
@@ -897,8 +897,8 @@ SCENES.w2a = sc => {
       if (++q >= qs.length) setTimeout(() => go("w2b"), 1300); else setTimeout(ask, 1300);
     } else { softNo(); say.className = "say ng"; say.textContent = c === "w" ? "それは しろ だよ" : "それは くろ だよ"; sv(say.textContent); }
   });
-  const ask = () => { lock = false; sc.querySelector(".bubble").innerHTML = `<span class="who">くりーと</span>${ASK[qs[q]]}`; say.innerHTML = "&nbsp;"; speak(ASK[qs[q]]); };
-  kb.classList.add("tall"); sc.appendChild(kb); sc.appendChild(say); sc.appendChild(dots);
+  const ask = () => { lock = false; MisoListen.mute(2200); sc.querySelector(".bubble").innerHTML = `<span class="who">くりーと</span>${ASK[qs[q]]}`; say.innerHTML = "&nbsp;"; speak(ASK[qs[q]]); };
+  kb.classList.add("tall"); sc.appendChild(realKeysSwitch(sc, kb, kb.onKey)); sc.appendChild(kb); sc.appendChild(say); sc.appendChild(dots);
   (async () => { await wait(300); if (S.name) await playName(); if (!(await playVoiceThen("F1", 9000))) { speak(INTRO); await wait(5500); } await wait(300); if (S.scene === "w2a") ask(); })();
 };
 
