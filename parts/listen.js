@@ -81,6 +81,7 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     L.ctx = (window.MisoPiano && MisoPiano.ac()) || L.ctx || new AC();
     try { await Promise.race([L.ctx.resume(), new Promise(r => setTimeout(r, 1500))]); } catch (e) { }
+    try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch (e) { }
     L.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const src = L.ctx.createMediaStreamSource(L.stream);
     const hp = L.ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 35;
@@ -93,6 +94,8 @@
   L.stop = function () {
     L.running = false; cancelAnimationFrame(L.raf);
     if (L.stream) { L.stream.getTracks().forEach(t => t.stop()); L.stream = null; }
+    /* iPhone：マイクを止めたら、音を スピーカーに もどす */
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { }
   };
   L.mute = ms => { L.muteUntil = Math.max(L.muteUntil, performance.now() + ms); };
   /* 別のアプリ・タブに移ったら、マイクを本当に止める（読譜ゲームと同じ約束） */

@@ -1,4 +1,4 @@
-const APPV = "20261207e";
+const APPV = "20261207f";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -81,6 +81,8 @@ const isBlack = m => (m % 12) in BLACK_PC;
 const groupOf = m => { const pc = m % 12, o = Math.floor(m / 12); return pc === 1 || pc === 3 ? { n: 2, id: o + "-2", keys: [o * 12 + 1, o * 12 + 3] } : { n: 3, id: o + "-3", keys: [o * 12 + 6, o * 12 + 8, o * 12 + 10] }; };
 /* くろい けんばんを おしたら、その グループ（ふたつ／みっつ）を まとめて ならす */
 /* こどもが くろい けんばんを おした ときは、どの ばめんでも グループごと（ふたつ いっぺん／みっつ いっぺん）ならす */
+/* iPhone：音を スピーカーから（マナーモードでも鳴る・受話口に いかない） */
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { }
 let KEYTAP = null;
 { const _play = P.play.bind(P); P.play = (m, ...a) => { if (KEYTAP === m && isBlack(m)) { KEYTAP = null; groupOf(m).keys.forEach(k => _play(k, ...a)); return; } return _play(m, ...a); }; }
 const gp = (m, dur = .6, vol = .22) => { if (isBlack(m)) P.chord(groupOf(m).keys, 0, dur, vol * .8); else P.play(m, 0, dur, vol); };
@@ -141,7 +143,7 @@ function keyboard(low, octaves, onKey) {
     const i = Math.max(0, Math.min(nW - 1, Math.floor(x / ww))); return low + Math.floor(i / 7) * 12 + WHITE_PC[i % 7];
   };
   keys.addEventListener("pointerdown", e => {
-    e.preventDefault(); const m = hit(e); const el = els[m];
+    e.preventDefault(); try { const c = P.ac(); if (c && c.state !== "running") c.resume(); } catch (er) { } const m = hit(e); const el = els[m];
     if (el && !isBlack(m)) { el.classList.add("down"); setTimeout(() => el.classList.remove("down"), 180); }
     KEYTAP = m; try { if (onKey) onKey(m, el); else P.play(m, 0, 0.9); } finally { KEYTAP = null; }
   });
@@ -487,7 +489,7 @@ SCENES.sk5 = sc => {
   };
   const kb = keyboard(60, 1, (m, el, real) => {
     if (done) return;
-    if (lock) { if (!real) P.play(m, 0, 0.4, 0.12); return; }
+    if (lock) { if (!real) P.play(m, 0, 0.6, isBlack(m) ? 0.28 : 0.2); return; }
     if (isBlack(m)) {
       if (!real) { P.play(m, 0, 0.6, 0.28); knock(); } el.classList.remove("found"); void el.offsetWidth; el.classList.add("found"); setTimeout(() => el.classList.remove("found"), 300);
       knocks.children[n].classList.add("on"); n++; say.className = "say ok"; say.textContent = n % 2 ? "コン！" : "コン コン！";
