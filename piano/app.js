@@ -1,4 +1,4 @@
-const APPV = "20261211d";
+const APPV = "20261211e";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -740,18 +740,23 @@ SCENES.l2d = sc => {
   const steps = [
     { k: "hi", text: "みんなの ピアノで、いちばん たかい ところの ふたつの くろい けんばんを、みぎてで グーを つくって「たんたん！」", ok: m => m >= 73, img: "bird.webp", after: "たかい おとは ことりさんの ように かわいい おと だったかな？" },
     { k: "lo", text: "こんどは いちばん ひくい ところの ふたつの くろい けんばんを、ひだりてで グーを つくって「たんたん！」", ok: m => m <= 51, img: "elephant.webp", after: "ひくい おとは ぞうさんの ように、おおきな ふとい おと だったかな？" }];
-  let i = 0, hits = 0, lastAt = 0, done = false, screen = null;
+  let i = 0, hits = 0, lastAt = 0, done = false, screen = null, busy = true;
+  /* こえは 1つずつ：いいおわってから つぎ（かさならない） */
+  const sayThen = async t => { const id = VOICE_BY_TEXT[vnorm(t)]; stopVoice(); if (window.MisoListen && MisoListen.running) MisoListen.mute(8000); if (id) await playVoiceThen(id, 9000); if (window.MisoListen && MisoListen.running) MisoListen.mute(250); };
   sc.innerHTML = L2_TAG + `<div class="hero"><img class="kuri" id="l2dImg" src="${ART}bird_m.webp" alt=""><div class="bubble" id="l2dB"></div></div>
     <div class="mic" id="mic"><div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="#4F8DBA" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
     <div class="taps"><span>たん</span><span>たん</span></div></div><div class="say" id="say">&nbsp;</div><div class="grow"></div>`;
   const say = sc.querySelector("#say"), mic = sc.querySelector("#mic"), taps = sc.querySelectorAll(".taps span");
   const start = document.createElement("button"); start.className = "btn big sky"; start.textContent = "ピアノで きかせてね"; sc.appendChild(start);
   const skip = document.createElement("button"); skip.className = "btn light"; skip.textContent = "ピアノが ないときは こちら"; sc.appendChild(skip);
-  const show = () => { const s = steps[i]; if (screen) screenKb(); sc.querySelector("#l2dB").innerHTML = `<span class="who">くりーと</span>${s.text}`; sc.querySelector("#l2dImg").src = ART + s.img; taps.forEach(t => t.classList.remove("on")); hits = 0; speak(s.text); };
-  const stepDone = () => {
-    const s = steps[i]; cheer(say, "じょうず！"); P.pinpon(); earn(screen ? 1 : 2, mic); sc.querySelector("#l2dB").innerHTML = `<span class="who">くりーと</span>${s.after}`; speak(s.after);
-    if (++i >= steps.length) { done = true; MisoListen.stop(); mic.classList.remove("on"); setTimeout(() => go("l2e"), 2600); }
-    else setTimeout(() => { say.innerHTML = "&nbsp;"; show(); }, 2600);
+  const show = async () => { busy = true; const s = steps[i]; if (screen) screenKb(); sc.querySelector("#l2dB").innerHTML = `<span class="who">くりーと</span>${s.text}`; sc.querySelector("#l2dImg").src = ART + s.img; taps.forEach(t => t.classList.remove("on")); hits = 0;
+    await wait(300); await sayThen(s.text); if (S.scene === "l2d") busy = false; };
+  const stepDone = async () => {
+    busy = true; const s = steps[i]; cheer(say, "じょうず！"); stopVoice(); await wait(500); P.pinpon(); earn(screen ? 1 : 2, mic); await wait(500);
+    sc.querySelector("#l2dB").innerHTML = `<span class="who">くりーと</span>${s.after}`; await sayThen(s.after); await wait(400);
+    if (S.scene !== "l2d") return;
+    if (++i >= steps.length) { done = true; MisoListen.stop(); mic.classList.remove("on"); goTo("l2e"); }
+    else { say.innerHTML = "&nbsp;"; show(); }
   };
   start.onclick = async () => {
     start.disabled = true; say.className = "say"; (say.textContent = "きいているよ…", voice("きいているよ…"));
@@ -765,11 +770,11 @@ SCENES.l2d = sc => {
     } catch (e) { start.disabled = false; say.className = "say ng"; (say.textContent = "マイクが つかえなかったよ", voice("マイクが つかえなかったよ")); }
   };
   function onNote(m) {
-          if (done) return; const pc = m % 12, now = performance.now(), s = steps[i];
+          if (done || busy) return; const pc = m % 12, now = performance.now(), s = steps[i];
           if (pc !== 1 && pc !== 3) { say.className = "say ng"; say.textContent = isBlack(m) ? "それは みっつの グループだよ" : "それは しろい けんばんだよ"; return; }
           if (!s.ok(m)) { say.className = "say ng"; say.textContent = s.k === "hi" ? "もっと みぎの、たかい ところだよ" : "もっと ひだりの、ひくい ところだよ"; return; }
           if (now - lastAt < 150) return; lastAt = now; taps[Math.min(hits, 1)].classList.add("on"); hits++;
-          if (hits >= 2) stepDone(); else { say.className = "say ok"; (say.textContent = "たん！もういっかい！", voice("たん！もういっかい！")); }
+          if (hits >= 2) stepDone(); else { say.className = "say ok"; say.textContent = "たん！もういっかい！"; stopVoice(); if (window.MisoListen && MisoListen.running) MisoListen.mute(1200); playVoice("C10"); }
   }
   /* ピアノがない日：とばさずに、画面の けんばんで。たかい とき は みぎの はしっこ、ひくい とき は ひだりの はしっこを 見せる */
   function screenKb() {
