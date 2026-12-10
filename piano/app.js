@@ -1,4 +1,4 @@
-const APPV = "20261207j";
+const APPV = "20261210a";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -689,13 +689,17 @@ function hiLoQuiz(sc, opt) {
       if (k === want) {
         lock = true; b.classList.add("yes"); say.className = "say ok"; say.textContent = k === "hi" ? "せいかい！ことりさんの たかい おと！" : "せいかい！ぞうさんの ひくい おと！"; voice(say.textContent);
         P.pinpon(); earn(1, b); dots.children[q].classList.add("on");
-        setTimeout(() => { b.classList.remove("yes"); if (++q >= opt.n) go(opt.next); else ask(); }, 1400);
+        /* 「せいかい！…」を いいおわってから つぎの もんだい（おとが かぶらない） */
+        (async () => { await wait(900); await untilQuiet(6000); await wait(350); b.classList.remove("yes"); if (++q >= opt.n) go(opt.next); else ask(); })();
       } else { softNo(); say.className = "say"; say.textContent = "もういちど よーく " + (opt.ear ? "きいてね" : "みてね"); voice(say.textContent); const r = buttons[want]; r.classList.remove("hint"); void r.offsetWidth; r.classList.add("hint"); setTimeout(() => opt.play && opt.play(want), 500); }
     };
   });
-  const ask = () => { lock = false; say.innerHTML = "&nbsp;"; opt.show(stage, qs[q]); };
-  setTimeout(ask, 500);
+  /* つぎの もんだいは いちど けしてから ひからせなおす（おなじ こたえが つづいても「あたらしい もんだい」と わかる） */
+  const ask = () => { lock = true; say.innerHTML = "&nbsp;"; stage.innerHTML = ""; setTimeout(() => { opt.show(stage, qs[q]); stage.classList.remove("hl-pop"); void stage.offsetWidth; stage.classList.add("hl-pop"); lock = false; }, 450); };
+  /* はじめの せつめいを いいおわってから はじめる */
+  (async () => { const stopFx = opt.introFx ? opt.introFx(stage) : null; await wait(900); await untilQuiet(15000); if (stopFx) stopFx(); await wait(300); ask(); })();
 }
+const untilQuiet = async ms => { const t0 = Date.now(); while (voiceBusy() && Date.now() - t0 < ms) await wait(120); };
 /* ことりさん＝たかい ふたつの グループを ♩♩♩♩ かるく、ぞうさん＝ひくい グループを 𝅗𝅥𝅗𝅥 おもく */
 function playHiLo(c) {
   if (c === "hi") { [0, .35, .7, 1.05].forEach(t => P.chord([97, 99], t, 0.25, 0.16)); }
@@ -703,6 +707,12 @@ function playHiLo(c) {
 }
 
 SCENES.l2b = sc => hiLoQuiz(sc, { n: 4, next: "l2c",
+  /* せつめいの あいだ：「みぎの はしっこは たかい おと」で みぎはし、「ひだりの はしっこは ひくい おと」で ひだりはしが ひかる */
+  introFx: stage => { stage.innerHTML = ""; const kb = fullKeyboard(); stage.appendChild(kb); const keys = Object.keys(kb.els).map(Number);
+    const hi = keys.filter(k => k >= 96), lo = keys.filter(k => k <= 33); let cur = "";
+    const set = w => { if (w === cur) return; cur = w; keys.forEach(k => kb.els[k].classList.remove("ask")); (w === "hi" ? hi : w === "lo" ? lo : []).forEach(k => kb.els[k].classList.add("ask")); };
+    const t = setInterval(() => { const a = vAudio; if (!a || !/D3\.mp3/.test(a.src || "")) return; const x = a.currentTime; set(x < .3 ? "" : x < 4.8 ? "hi" : x < 8.2 ? "lo" : ""); }, 100);
+    return () => { clearInterval(t); set(""); }; },
   intro: "ピアノの みぎの はしっこは たかい おと、ひだりの はしっこは ひくい おと だよ。<br>ひかった ふたつの グループは たかい？ ひくい？",
   show: (stage, c) => { stage.innerHTML = ""; const kb = fullKeyboard(); stage.appendChild(kb); const keys = c === "hi" ? [97, 99] : [25, 27]; keys.forEach(k => kb.els[k].classList.add("ask")); } });
 
