@@ -14,9 +14,17 @@
 
   P.ac = function () {
     if (!P.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; P.ctx = new AC(); }
-    if (P.ctx.state === "suspended") P.ctx.resume().catch(() => { });
+    /* iPhone：マイクの あとなどに「interrupted（とまった まま）」に なることが ある → いつでも うごかしなおす */
+    if (P.ctx.state !== "running") P.ctx.resume().catch(() => { });
     return P.ctx;
   };
+  /* それでも うごかないときは、タップの たびに あたらしく つくりなおす（よみこんだ おとは そのまま つかえる） */
+  P.revive = function () {
+    const c = P.ctx; if (!c || c.state === "running") return;
+    c.resume().catch(() => { });
+    setTimeout(() => { if (P.ctx === c && c.state !== "running") { const AC = window.AudioContext || window.webkitAudioContext; try { c.close(); } catch (e) { } P.ctx = new AC(); P.ctx.resume().catch(() => { }); } }, 250);
+  };
+  ["pointerdown", "touchend", "click"].forEach(ev => document.addEventListener(ev, () => P.revive(), true));
   /* 先に読み込んでおく（最初のタップで呼ぶと遅れない） */
   P.load = function () {
     const c = P.ac(); if (!c) return Promise.resolve();
