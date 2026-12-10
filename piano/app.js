@@ -1,4 +1,4 @@
-const APPV = "20261210b";
+const APPV = "20261211a";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -625,7 +625,7 @@ SCENES.lesson1piano = sc => {
     if (done) return; const pc = m % 12, now = performance.now();
     if (pc === 1 || pc === 3) {
       if (now - lastAt < 150) return; lastAt = now; taps[Math.min(hits, 1)].classList.add("on"); hits++;
-      if (hits >= 2) finish(); else { say.className = "say ok"; (say.textContent = "たん！もういっかい！", voice("たん！もういっかい！")); }
+      if (hits >= 2) { done = true; setTimeout(finish, 500); } else { say.className = "say ok"; (say.textContent = "たん！もういっかい！", voice("たん！もういっかい！")); }
     } else if (pc === 6 || pc === 8 || pc === 10) { say.className = "say ng"; (say.textContent = "それは みっつの グループだよ", voice("それは みっつの グループだよ")); }
     else { say.className = "say ng"; (say.textContent = "それは しろい けんばんだよ", voice("それは しろい けんばんだよ")); }
   };
@@ -643,7 +643,7 @@ SCENES.lesson1piano = sc => {
   skip.onclick = () => {
     MisoListen.stop(); screen = true; start.hidden = true; skip.hidden = true; mic.classList.remove("on"); mic.querySelector(".ring").hidden = true;
     const kb = keyboard(48, 2, m => { P.play(m, 0, .6, .25); onNote(m); }); kb.classList.add("tall"); mic.after(kb);
-    say.className = "say"; say.textContent = "がめんの けんばんで、ふたつの グループを「たん たん」";
+    say.className = "say"; say.innerHTML = "がめんの けんばんは、グーでは なく<br>ゆび 1ぽんで ふたつの グループを「たん たん」";
   };
   cleanup = () => MisoListen.stop();
 };

@@ -95,9 +95,8 @@
   };
   L.stop = function () {
     L.running = false; cancelAnimationFrame(L.raf);
-    if (L.stream) { L.stream.getTracks().forEach(t => t.stop()); L.stream = null; }
-    /* iPhone：マイクを止めたら、音を スピーカーに もどす */
-    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { }
+    /* iPhone：マイクを 止めたら、音を スピーカーに もどす（マイクを つかっていない ときは なにも しない＝なっている 音を きらない） */
+    if (L.stream) { L.stream.getTracks().forEach(t => t.stop()); L.stream = null; try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) { } }
   };
   L.mute = ms => { L.muteUntil = Math.max(L.muteUntil, performance.now() + ms); };
   /* 別のアプリ・タブに移ったら、マイクを本当に止める（読譜ゲームと同じ約束） */
