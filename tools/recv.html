@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>うけとり</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script></head>
+<body style="font-family:sans-serif;padding:20px">
+<h3>音声の うけとり（ElevenLabs → Mac）</h3><div id="log">まっています…</div>
+<script>
+/* ElevenLabs の ページから postMessage で { zipName, files:[{name, blob}] } を うけとって、1つの zip に して ダウンロードする */
+const log = t => document.getElementById("log").innerHTML += "<br>" + t;
+window.addEventListener("message", async e => {
+  if (!/elevenlabs\.io$/.test(new URL(e.origin).hostname)) return;
+  const d = e.data || {}; if (!d.files) return;
+  log(d.files.length + " こ うけとりました");
+  const z = new JSZip(); d.files.forEach(f => z.file(f.name, f.blob));
+  const out = await z.generateAsync({ type: "blob" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(out); a.download = d.zipName || "voices.zip"; document.body.appendChild(a); a.click();
+  log("ダウンロード：" + a.download + "（" + Math.round(out.size / 1024) + "KB）");
+  e.source.postMessage({ ok: true, size: out.size }, e.origin);
+});
+if (window.opener) window.opener.postMessage({ ready: true }, "*");
+</script></body></html>
