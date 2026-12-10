@@ -1,4 +1,4 @@
-const APPV = "20261210a";
+const APPV = "20261210b";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -529,7 +529,13 @@ SCENES.lesson1 = sc => {
   sc.innerHTML = `<span class="lesson-tag">チャプター2 ・ レッスン1</span>` +
     heroN("よーく みてみると、くろい けんばんは<br>「ふたつの グループ」と<br>「みっつの グループ」が あるよ。") +
     `<p class="small">ひくい ところから たかい ところへ、「ふたつ、みっつ」と かぞえてみよう！</p>`;
-  const kb = keyboard(48, 2); sc.appendChild(kb);
+  /* さわった けんばんの グループを「ふたつ」「みっつ」と こえで いう（ピアノの おとと どうじに） */
+  const kb = keyboard(48, 2, (m, el) => {
+    if (!isBlack(m)) { P.play(m, 0, 0.9); return; }
+    const g = groupOf(m); P.chord(g.keys, 0, 0.8, 0.2);
+    if (!again.disabled) { const id = g.n === 2 ? "C3" : "C4", c = P.ac(); stopVoice(); if (VBUF[id] && c) playVAt(id, c.currentTime); else playVoice(id); }
+    g.keys.forEach(k => { const e = kb.els[k]; if (e) { e.classList.remove("heard"); void e.offsetWidth; e.classList.add("heard"); } });
+  }); sc.appendChild(kb); loadV("C3"); loadV("C4");
   const row = document.createElement("div"); row.className = "row"; sc.appendChild(row);
   const again = document.createElement("button"); again.className = "btn light"; again.textContent = "もういちど"; row.appendChild(again);
   const hint = document.createElement("div"); hint.className = "iguide"; sc.appendChild(hint);
@@ -545,7 +551,7 @@ SCENES.lesson1 = sc => {
       P.chord(g.keys, 0, 0.8, 0.2); await playVoiceThen(g.n === 2 ? "C3" : "C4", 2500); await wait(450);
     }
     if (stop) return; again.disabled = false;
-    hint.innerHTML = "<b>おうちのひとへ</b>いっしょに「ふたつ、みっつ」と いいながら、画面の けんばんを さわってみてください。わかったら「わかった！」へ。";
+    hint.innerHTML = "<b>おうちのひとへ</b>くろい けんばんを さわると、くりーとが「ふたつ」「みっつ」と いいます。いっしょに いいながら さわってみてください。わかったら「わかった！」へ。";
   }
   again.onclick = show;
   (async () => { await wait(250); if (await playVoiceThen("C1")) { if (stop) return; await playVoiceThen("C2"); } if (!stop) show(); })();
