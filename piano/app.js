@@ -1,4 +1,4 @@
-const APPV = "20261211b";
+const APPV = "20261211c";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -477,9 +477,9 @@ function realKeysSwitch(sc, kb, onKey, label = "ピアノで やる", hitKey = n
     if (on) { MisoListen.stop(); on = false; btn.textContent = "🎹 " + label; st.textContent = "がめんの けんばんでも できるよ"; row.classList.remove("on"); return; }
     try {
       MisoListen.opt.low = 28; MisoListen.opt.maxHz = 4200;
-      const lv = row.querySelector(".mic-lv b"); await MisoListen.start({ onLevel: x => { lv.style.width = Math.max(0, Math.min(100, Math.round(((x || -90) + 60) * 2))) + "%"; }, onNote: m => { const v = kb.low + (m % 12); const el = kb.els[v]; if (el) { el.classList.remove("heard"); void el.offsetWidth; el.classList.add("heard"); } onKey(v, el, true); },
+      const lv = row.querySelector(".mic-lv b"); await MisoListen.start({ onLevel: x => { lv.style.width = Math.max(0, Math.min(100, Math.round(((x || -90) + 60) * 2))) + "%"; }, onNote: m => { const v = kb.els[m] ? m : kb.low + (m % 12); const el = kb.els[v]; if (el) { el.classList.remove("heard"); void el.offsetWidth; el.classList.add("heard"); } onKey(v, el, true); },
         /* たかさが はっきりしない 音（グーで まとめて たたいた など）：hitKey が ある 場面では その けんばんと して かぞえる */
-        onHit: g => { if (hitKey === null) return; const v = (g !== null && isBlack(g)) ? kb.low + (g % 12) : hitKey; const el = kb.els[v]; if (el) { el.classList.remove("heard"); void el.offsetWidth; el.classList.add("heard"); } onKey(v, el, true); } });
+        onHit: g => { if (hitKey === null) return; const v = (g !== null && isBlack(g)) ? (kb.els[g] ? g : kb.low + (g % 12)) : hitKey; const el = kb.els[v]; if (el) { el.classList.remove("heard"); void el.offsetWidth; el.classList.add("heard"); } onKey(v, el, true); } });
       on = true; row.classList.add("on"); btn.textContent = "🎹 きいているよ（とめる）"; st.textContent = "ピアノを ひいてね";
     } catch (e) { st.textContent = "マイクが つかえなかったよ"; }
   };
@@ -530,12 +530,12 @@ SCENES.lesson1 = sc => {
     heroN("よーく みてみると、くろい けんばんは<br>「ふたつの グループ」と<br>「みっつの グループ」が あるよ。") +
     `<p class="small">ひくい ところから たかい ところへ、「ふたつ、みっつ」と かぞえてみよう！</p>`;
   /* さわった けんばんの グループを「ふたつ」「みっつ」と こえで いう（ピアノの おとと どうじに） */
-  const kb = keyboard(48, 2, (m, el) => {
-    if (!isBlack(m)) { P.play(m, 0, 0.9); return; }
-    const g = groupOf(m); P.chord(g.keys, 0, 0.8, 0.2);
-    if (!again.disabled) { const id = g.n === 2 ? "C3" : "C4", c = P.ac(); stopVoice(); if (VBUF[id] && c) playVAt(id, c.currentTime); else playVoice(id); }
+  const kb = keyboard(48, 2, (m, el, real) => {
+    if (!isBlack(m)) { if (!real) P.play(m, 0, 0.9); return; }
+    const g = groupOf(m); if (!real) P.chord(g.keys, 0, 0.8, 0.2);
+    if (!again.disabled) { const id = g.n === 2 ? "C3" : "C4", c = P.ac(); stopVoice(); if (window.MisoListen && MisoListen.running) MisoListen.mute(900); if (VBUF[id] && c) playVAt(id, c.currentTime); else playVoice(id); }
     g.keys.forEach(k => { const e = kb.els[k]; if (e) { e.classList.remove("heard"); void e.offsetWidth; e.classList.add("heard"); } });
-  }); sc.appendChild(kb); loadV("C3"); loadV("C4");
+  }); sc.appendChild(realKeysSwitch(sc, kb, kb.onKey)); sc.appendChild(kb); loadV("C3"); loadV("C4");
   const row = document.createElement("div"); row.className = "row"; sc.appendChild(row);
   const again = document.createElement("button"); again.className = "btn light"; again.textContent = "もういちど"; row.appendChild(again);
   const hint = document.createElement("div"); hint.className = "iguide"; sc.appendChild(hint);
@@ -565,8 +565,8 @@ SCENES.lesson1find = sc => {
   const low = 48, oct = 3, all = groupsIn(low, oct).filter(g => g.n === 2), found = new Set();
   const say = document.createElement("div"); say.className = "say"; say.innerHTML = "&nbsp;";
   const dots = document.createElement("div"); dots.className = "dots"; dots.innerHTML = all.map(() => "<i></i>").join("");
-  const kb = keyboard(low, oct, (m, el) => {
-    gp(m, 0.7, 0.25);
+  const kb = keyboard(low, oct, (m, el, real) => {
+    if (!real) gp(m, 0.7, 0.25);
     if (!isBlack(m)) { say.className = "say"; (say.textContent = "くろい けんばんを さがしてね", voice("くろい けんばんを さがしてね")); return; }
     const g = groupOf(m);
     if (g.n === 2) {
@@ -580,7 +580,7 @@ SCENES.lesson1find = sc => {
       say.className = "say ng"; (say.textContent = "ダメダメ〜、それは みっつ だよ", voice("ダメダメ〜、それは みっつ だよ")); setTimeout(() => (missOne(), P.buzz()), 150);
     }
   });
-  sc.appendChild(kb); sc.appendChild(say); sc.appendChild(dots);
+  sc.appendChild(realKeysSwitch(sc, kb, kb.onKey)); sc.appendChild(kb); sc.appendChild(say); sc.appendChild(dots);
 };
 
 /* レッスン1-3：ひかった グループは ふたつ？みっつ？ */
@@ -667,14 +667,14 @@ SCENES.l2a = sc => {
   
   const say = document.createElement("div"); say.className = "say"; say.innerHTML = "&nbsp;";
   let ok = false;
-  const kb = keyboard(48, 2, (m, el) => {
-    gp(m, 0.7, 0.25); if (ok) return;
+  const kb = keyboard(48, 2, (m, el, real) => {
+    if (!real) { if (isBlack(m)) P.chord(groupOf(m).keys, 0, 0.9, 0.26); else P.play(m, 0, 0.7, 0.25); } if (ok) return;
     if (!isBlack(m)) { say.className = "say"; (say.textContent = "くろい けんばんだよ", voice("くろい けんばんだよ")); return; }
     const g = groupOf(m);
-    if (g.n === 2) { ok = true; g.keys.forEach(k => kb.els[k].classList.add("found")); cheer(say, "おぼえてたね！"); P.pinpon(); earn(1, el); setTimeout(() => go("l2b"), 1300); }
+    if (g.n === 2) { ok = true; g.keys.forEach(k => kb.els[k] && kb.els[k].classList.add("found")); cheer(say, "おぼえてたね！"); setTimeout(() => P.pinpon(), 450); earn(1, el); setTimeout(() => go("l2b"), 1700); }
     else { g.keys.forEach(k => { const e = kb.els[k]; e.classList.remove("wrong"); void e.offsetWidth; e.classList.add("wrong"); }); say.className = "say ng"; (say.textContent = "それは みっつ だよ", voice("それは みっつ だよ")); softNo(); }
   });
-  sc.appendChild(kb); sc.appendChild(say);
+  sc.appendChild(realKeysSwitch(sc, kb, kb.onKey, undefined, kb.low + 1)); sc.appendChild(kb); sc.appendChild(say);
 };
 
 /* ピアノ全体（88けん）を小さく出して、はしっこの グループを光らせる */
