@@ -267,3 +267,7 @@ body.quiet .scene .knocks{display:flex !important}
 @keyframes hlpop{0%{opacity:0;transform:scale(.96)}100%{opacity:1;transform:none}}
 .pick.hl[data-c="lo"] img{transform:scale(1.18);transform-origin:50% 80%}
 .pick.hl[data-c="hi"] img{transform:scale(.6);transform-origin:50% 85%}
+
+/* ひかりなおす とき ふわっと（ピアノは けさない） */
+.kbd .ask{animation:askpop .5s ease-out}
+@keyframes askpop{0%{opacity:.2}100%{opacity:1}}
