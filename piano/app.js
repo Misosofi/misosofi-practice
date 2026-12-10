@@ -1,4 +1,4 @@
-const APPV = "20261211i";
+const APPV = "20261211j";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -185,6 +185,7 @@ SCENES.hello = sc => {
   (async () => { await wait(300); await playVoiceThen("L0", 6000); await wait(400); gone(); })();
 };
 function goTo(name, back, fromHello) {
+  stopVoice();
   if (LESSON_START[name] && !back && !fromHello && S.scene !== "hello") { helloTo = name; name = "hello"; }
   /* ちいさい子の「しろ と くろ」：画面に 文字や キャラクターを 出さない。耳で きいて、目で 見るのは 白と黒の 色だけ */
   document.body.classList.toggle("quiet", /^sk[1-5]$/.test(name) || /^intro(W|23|GP|LR)$/.test(name));
@@ -1232,18 +1233,19 @@ function rhythmOk(t, d) {
 
 function rhythmCopy(sc, o) {
   sc.innerHTML = R4_TAG + hero(o.intro);
-  const LIST = byAge(R4_ALL, 4);
+  const LIST = R4_PAT.slice();   /* 5つで じゅうぶん */
   const say = document.createElement("div"); say.className = "say"; say.innerHTML = "&nbsp;";
   const dots = dotsEl(LIST.length);
   let r = 0, taps = [], phase = "wait", timers = [], tries = 0;
   const T = (f, ms) => timers.push(setTimeout(f, Math.max(0, ms)));
-  const kb = keyboard(o.low, 2, (m, el, real) => {
+  /* みぎては みぎはしが ふたつの グループに なるように（ド〜ミ を たす） */
+  const kb = keyboard(o.low, o.hand === "L" ? 2 : 1, (m, el, real) => {
     if (!real) gp(m, .45, .25);
     if (phase !== "you" || !isBlack(m)) return;
     const g = groupOf(m);
     if (g.n === 3) { missOne(); say.className = "say ng"; say.textContent = "みっつは ダメ！"; return; }
     taps.push(performance.now());
-  });
+  }, o.hand === "L" ? 0 : 3);
   kb.classList.add("tall");
   const cap = document.createElement("div"); cap.className = "small"; cap.style.textAlign = o.hand === "L" ? "left" : "right"; cap.textContent = o.hand === "L" ? "← ひだりての ほう（ひくい ところ）" : "みぎての ほう（たかい ところ）→";
   kb.prepend(cap);
@@ -1260,7 +1262,7 @@ function rhythmCopy(sc, o) {
   function onBar(k, t) {
     const c = P.ac(), rel = x => (x - c.currentTime) * 1000;
     if (k === 0) {
-      if (r >= LIST.length) { running = false; P.chord(grp().keys.concat([42, 54]), t - c.currentTime, 1.4, .18); T(() => go(o.next), rel(t) + 1800); return false; }
+      if (r >= LIST.length) { running = false; P.chord(grp().keys.concat([42, 54]), t - c.currentTime, 1.4, .18); T(async () => { await untilQuiet(4000); await wait(300); if (S.scene === o.scene) goTo(o.next); }, rel(t) + 1800); return false; }
       const D = LIST[r], g = grp(); phase = "demo";
       let at = t; D.forEach(d => { P.chord(g.keys, at - c.currentTime, Math.min(d, 1.6) * B * .9, .3); playVAt(R4_SYL(d), at - .04); T(() => flashK(g.keys), rel(at)); at += d * B; });
       if (window.MisoListen) MisoListen.mute(rel(t + bar * 2) - 120);
@@ -1297,9 +1299,9 @@ function rhythmCopy(sc, o) {
   const prev = cleanup; cleanup = () => { phase = "end"; timers.forEach(clearTimeout); if (prev) prev(); };
 }
 
-SCENES.r4b = sc => rhythmCopy(sc, { hand: "R", low: 60, next: "r4c",
+SCENES.r4b = sc => rhythmCopy(sc, { scene: "r4b", hand: "R", low: 60, next: "r4c",
   intro: "くりーとの まねっこ だよ。<br>みぎてで、ふたつの くろい けんばんを ひいてね。<br>ワルツに のって、タタ タン タン！" });
-SCENES.r4c = sc => rhythmCopy(sc, { hand: "L", low: 36, next: "r4end",
+SCENES.r4c = sc => rhythmCopy(sc, { scene: "r4c", hand: "L", low: 36, next: "r4end",
   intro: "こんどは ひだりて だよ。<br>ひだりてで、ふたつの くろい けんばんを ひいてね。" });
 
 SCENES.r4end = sc => {
