@@ -1,4 +1,4 @@
-const APPV = "20261211h";
+const APPV = "20261211i";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -1251,34 +1251,49 @@ function rhythmCopy(sc, o) {
   const startBtn = document.createElement("button"); startBtn.className = "btn big"; startBtn.textContent = "はじめる"; sc.appendChild(startBtn);
   const B = R4_BEAT, bar = B * 3;
   const flash = (keys, ms) => T(() => keys.forEach(k => { kb.els[k].classList.add("glow2"); setTimeout(() => kb.els[k].classList.remove("glow2"), 220); }), ms);
-  function round() {
-    const D = LIST[r], g = groupsIn(o.low, 2).filter(x => x.n === 2)[o.hand === "L" ? 0 : 1], c = P.ac(); if (!c) return;
-    phase = "demo"; taps = []; say.className = "say"; say.textContent = "きいてね";
-    /* すべて 音の 時計で よやく：1小節め ぜんそう／2小節め くりーとの おてほん（ピアノ＋「タン」「タ」の こえ）／3小節め「さん・はい」／4小節め こどもの ばん */
-    const t0 = c.currentTime + .9, rel = t => (t - c.currentTime) * 1000;
-    for (let b = 0; b < 4; b++) waltzBar(t0 - c.currentTime + b * bar, ...R4_PROG[b % 2]);
-    let at = t0 + bar; D.forEach(d => { P.chord(g.keys, at - c.currentTime, Math.min(d, 1.6) * B * .9, .3); playVAt(R4_SYL(d), at - .04); at += d * B; });
-    if (window.MisoListen) MisoListen.mute(rel(t0 + bar * 2) + 300);
-    const cnt = t0 + bar * 2;
-    [0, 1, 2].forEach(k => P.play(84, cnt + k * B - c.currentTime, .1, .07));
-    countIn("D13", cnt + B, B);   /* 2拍め「さん」3拍め「はい」 */
-    T(() => { say.textContent = "さん、はい！"; }, rel(cnt + B));
-    T(() => { phase = "you"; taps = []; say.className = "say"; say.textContent = "どうぞ！"; }, rel(t0 + bar * 3 - B * .4));
-    T(check, rel(t0 + bar * 4 + B * .8));
-  }
-  function check() {
-    phase = "check"; const D = LIST[r];
-    if (rhythmOk(taps, D)) {
-      say.className = "say ok"; say.textContent = "ぴったり！"; sv("ぴったり！"); P.pinpon(); earn(1, dots); dots.children[r].classList.add("on"); tries = 0;
-      if (++r >= LIST.length) { T(() => go(o.next), 1500); return; }
-      T(round, 1700);
-    } else {
-      missOne(); tries++; say.className = "say"; say.textContent = taps.length > D.length ? "ちょっと おおかったね。もういちど きいてね。" : "もういちど きいてね。"; sv(say.textContent);
-      if (tries >= 3) { tries = 0; dots.children[r].classList.add("on"); say.textContent = "だいじょうぶ、つぎ いこう！"; if (++r >= LIST.length) { T(() => go(o.next), 1500); return; } }
-      T(round, 1900);
+  /* 音楽は とめない：4小節で 1かい
+     ①トニック：くりーとの おてほん「タタ タン タン」 ②ドミナント：「いち、に、はい！」
+     ③トニック：こどもの ばん ④ドミナント：すぐに「ぴったり！」→ そのまま つぎの ①へ */
+  const grp = () => groupsIn(o.low, 2).filter(x => x.n === 2)[o.hand === "L" ? 0 : 1];
+  let running = false, nextBar = 0, barIdx = 0, sched = 0;
+  const say1 = (t, txt, cls = "say") => T(() => { say.className = cls; say.textContent = txt; }, (t - P.ac().currentTime) * 1000);
+  function onBar(k, t) {
+    const c = P.ac(), rel = x => (x - c.currentTime) * 1000;
+    if (k === 0) {
+      if (r >= LIST.length) { running = false; P.chord(grp().keys.concat([42, 54]), t - c.currentTime, 1.4, .18); T(() => go(o.next), rel(t) + 1800); return false; }
+      const D = LIST[r], g = grp(); phase = "demo";
+      let at = t; D.forEach(d => { P.chord(g.keys, at - c.currentTime, Math.min(d, 1.6) * B * .9, .3); playVAt(R4_SYL(d), at - .04); T(() => flashK(g.keys), rel(at)); at += d * B; });
+      if (window.MisoListen) MisoListen.mute(rel(t + bar * 2) - 120);
+      say1(t, "きいてね");
+    } else if (k === 1) {
+      /* ワルツ（3びょうし）なので「いち、に、はい！」 */
+      const cut = COUNT_CUTS.E2; [[0, 0], [1, 1], [2, 3]].forEach(([beat, ci]) => playVAt("E2", t + beat * B - .05, cut[ci][0], cut[ci][1]));
+      say1(t, "いち、に、はい！");
+      T(() => { phase = "you"; taps = []; }, rel(t + bar - B * .4));
+    } else if (k === 2) {
+      say1(t, "どうぞ！");
+    } else if (k === 3) {
+      T(() => {
+        phase = "check"; const D = LIST[r];
+        if (rhythmOk(taps, D)) { say.className = "say ok"; say.textContent = "ぴったり！"; stopVoice(); if (window.MisoListen && MisoListen.running) MisoListen.mute(1500); playVoice("G10"); earn(1, dots); dots.children[r].classList.add("on"); tries = 0; r++; }
+        else { missOne(); tries++; say.className = "say"; say.textContent = "もういちど きいてね"; stopVoice(); if (window.MisoListen && MisoListen.running) MisoListen.mute(2000); playVoice("G11");
+          if (tries >= 3) { tries = 0; dots.children[r].classList.add("on"); r++; } }
+      }, rel(t + B * .3));
     }
+    return true;
   }
-  startBtn.onclick = () => { startBtn.hidden = true; ["D13", "I1", "I2", "I3"].forEach(loadV); round(); };
+  const flashK = keys => keys.forEach(k => { const e = kb.els[k]; if (!e) return; e.classList.add("glow2"); setTimeout(() => e.classList.remove("glow2"), 220); });
+  function tick() {
+    const c = P.ac(); if (!running || !c) return;
+    while (running && nextBar < c.currentTime + 1.0) {
+      const k = barIdx % 4, t = nextBar;
+      if (!onBar(k, t)) break;
+      waltzBar(t - c.currentTime, ...R4_PROG[k % 2]); nextBar += bar; barIdx++;
+    }
+    if (running) sched = setTimeout(tick, 150);
+  }
+  startBtn.onclick = async () => { startBtn.hidden = true; await Promise.all(["E2", "I1", "I2", "I3", "G10", "G11"].map(loadV)); const c = P.ac(); running = true; barIdx = 0; nextBar = c.currentTime + .6; tick(); };
+  { const p0 = cleanup; cleanup = () => { running = false; clearTimeout(sched); if (p0) p0(); }; }
   const prev = cleanup; cleanup = () => { phase = "end"; timers.forEach(clearTimeout); if (prev) prev(); };
 }
 
