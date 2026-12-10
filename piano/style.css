@@ -271,3 +271,7 @@ body.quiet .scene .knocks{display:flex !important}
 /* ひかりなおす とき ふわっと（ピアノは けさない） */
 .kbd .ask{animation:askpop .5s ease-out}
 @keyframes askpop{0%{opacity:.2}100%{opacity:1}}
+
+/* ことりさんは ちいさく、ぞうさんは おおきく（2026-12-11） */
+.hero .kuri.kotori-s{transform:scale(.6);transform-origin:50% 90%}
+.hero .kuri.zou-l{transform:scale(1.15);transform-origin:50% 90%}

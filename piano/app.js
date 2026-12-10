@@ -1,4 +1,4 @@
-const APPV = "20261211e";
+const APPV = "20261211g";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -120,15 +120,17 @@ function pad(notes, vol = .05) {
 }
 const PAD_WHITE = [36, 43, 48, 50, 55, 62];   // ド・ソ・レ（ひらいた ひびき）
 const PAD_BLACK = [42, 49, 54, 56, 61, 66];   // ソ♭・レ♭・ラ♭
-function keyboard(low, octaves, onKey) {
+function keyboard(low, octaves, onKey, tail = 0) {
+  /* tail：さいごに たす しろい けんばんの かず（3 なら ド・レ・ミ と ふたつの くろ → みぎはしが ふたつの グループ） */
   const box = document.createElement("div"); box.className = "kbd-wrap";
   box.innerHTML = `<div class="kbd"><div class="keys"></div></div>`;
-  const keys = box.querySelector(".keys"), nW = octaves * 7, els = {};
-  for (let o = 0; o < octaves; o++) WHITE_PC.forEach((pc, i) => {
+  const keys = box.querySelector(".keys"), nW = octaves * 7 + tail, els = {};
+  const BL = []; for (let o = 0; o <= octaves; o++) for (const pc in BLACK_PC) { if (o === octaves && !(tail > BLACK_PC[pc] + 1)) continue; BL.push([o, Number(pc)]); }
+  for (let o = 0; o <= octaves; o++) WHITE_PC.forEach((pc, i) => { if (o === octaves && i >= tail) return;
     const m = low + o * 12 + pc, k = document.createElement("div"); k.className = "w"; k.dataset.m = m;
     k.style.left = ((o * 7 + i) / nW * 100) + "%"; k.style.width = (100 / nW) + "%"; keys.appendChild(k); els[m] = k;
   });
-  for (let o = 0; o < octaves; o++) for (const pc in BLACK_PC) {
+  for (const [o, pc] of BL) {
     const m = low + o * 12 + Number(pc), k = document.createElement("div"); k.className = "b"; k.dataset.m = m;
     const cx = (o * 7 + BLACK_PC[pc] + 1) / nW * 100; k.style.left = `calc(${cx}% - ${100 / nW * 0.3}%)`; k.style.width = (100 / nW * 0.6) + "%";
     keys.appendChild(k); els[m] = k;
@@ -137,7 +139,7 @@ function keyboard(low, octaves, onKey) {
     const r = keys.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, ww = r.width / nW;
     if (y < r.height * 0.62) {            // upper part: the nearest black key wins (big targets for small fingers)
       let best = null, bd = 1e9;
-      for (let o = 0; o < octaves; o++) for (const pc in BLACK_PC) { const cx = (o * 7 + BLACK_PC[pc] + 1) * ww, d = Math.abs(cx - x); if (d < bd) { bd = d; best = low + o * 12 + Number(pc); } }
+      for (const [o, pc] of BL) { const cx = (o * 7 + BLACK_PC[pc] + 1) * ww, d = Math.abs(cx - x); if (d < bd) { bd = d; best = low + o * 12 + pc; } }
       if (bd < ww * 0.55) return best;
     }
     const i = Math.max(0, Math.min(nW - 1, Math.floor(x / ww))); return low + Math.floor(i / 7) * 12 + WHITE_PC[i % 7];
@@ -688,7 +690,7 @@ function hiLoQuiz(sc, opt) {
   const qs = []; for (let k = 0; k < opt.n; k++) qs.push(k % 2 ? "lo" : "hi"); qs.sort(() => Math.random() - .5);
   let q = 0, lock = false;
   const buttons = {};
-  [["lo", "elephant.webp", "ひくい（ぞうさん）"], ["hi", "bird.webp", "たかい（ことりさん）"]].forEach(([k, img, t]) => {
+  [["lo", "elephant_m.webp", "ひくい（ぞうさん）"], ["hi", "bird_m.webp", "たかい（ことりさん）"]].forEach(([k, img, t]) => {
     const b = document.createElement("button"); b.className = "pick hl"; b.dataset.c = k; b.innerHTML = imgPick(img, t) + `<span>${t.split("（")[0]}</span>`; ch.appendChild(b); buttons[k] = b;
     b.onclick = () => {
       if (lock) return; const want = qs[q];
@@ -738,8 +740,8 @@ SCENES.l2c = sc => hiLoQuiz(sc, { n: 4, next: "l2d", ear: true, play: playHiLo, 
 /* ④ 本物のピアノ：いちばん たかい グループを みぎてで、いちばん ひくい グループを ひだりてで「たんたん」 */
 SCENES.l2d = sc => {
   const steps = [
-    { k: "hi", text: "みんなの ピアノで、いちばん たかい ところの ふたつの くろい けんばんを、みぎてで グーを つくって「たんたん！」", ok: m => m >= 73, img: "bird.webp", after: "たかい おとは ことりさんの ように かわいい おと だったかな？" },
-    { k: "lo", text: "こんどは いちばん ひくい ところの ふたつの くろい けんばんを、ひだりてで グーを つくって「たんたん！」", ok: m => m <= 51, img: "elephant.webp", after: "ひくい おとは ぞうさんの ように、おおきな ふとい おと だったかな？" }];
+    { k: "hi", text: "みんなの ピアノで、いちばん たかい ところの ふたつの くろい けんばんを、みぎてで グーを つくって「たんたん！」", ok: m => m >= 73, img: "bird_m.webp", after: "たかい おとは ことりさんの ように かわいい おと だったかな？" },
+    { k: "lo", text: "こんどは いちばん ひくい ところの ふたつの くろい けんばんを、ひだりてで グーを つくって「たんたん！」", ok: m => m <= 51, img: "elephant_m.webp", after: "ひくい おとは ぞうさんの ように、おおきな ふとい おと だったかな？" }];
   let i = 0, hits = 0, lastAt = 0, done = false, screen = null, busy = true;
   /* こえは 1つずつ：いいおわってから つぎ（かさならない） */
   const sayThen = async t => { const id = VOICE_BY_TEXT[vnorm(t)]; stopVoice(); if (window.MisoListen && MisoListen.running) MisoListen.mute(8000); if (id) await playVoiceThen(id, 9000); if (window.MisoListen && MisoListen.running) MisoListen.mute(250); };
@@ -749,7 +751,7 @@ SCENES.l2d = sc => {
   const say = sc.querySelector("#say"), mic = sc.querySelector("#mic"), taps = sc.querySelectorAll(".taps span");
   const start = document.createElement("button"); start.className = "btn big sky"; start.textContent = "ピアノで きかせてね"; sc.appendChild(start);
   const skip = document.createElement("button"); skip.className = "btn light"; skip.textContent = "ピアノが ないときは こちら"; sc.appendChild(skip);
-  const show = async () => { busy = true; const s = steps[i]; if (screen) screenKb(); sc.querySelector("#l2dB").innerHTML = `<span class="who">くりーと</span>${s.text}`; sc.querySelector("#l2dImg").src = ART + s.img; taps.forEach(t => t.classList.remove("on")); hits = 0;
+  const show = async () => { busy = true; const s = steps[i]; if (screen) screenKb(); sc.querySelector("#l2dB").innerHTML = `<span class="who">くりーと</span>${s.text}`; sc.querySelector("#l2dImg").src = ART + s.img; sc.querySelector("#l2dImg").className = "kuri " + (s.k === "hi" ? "kotori-s" : "zou-l"); taps.forEach(t => t.classList.remove("on")); hits = 0;
     await wait(300); await sayThen(s.text); if (S.scene === "l2d") busy = false; };
   const stepDone = async () => {
     busy = true; const s = steps[i]; cheer(say, "じょうず！"); stopVoice(); await wait(500); P.pinpon(); earn(screen ? 1 : 2, mic); await wait(500);
@@ -779,7 +781,7 @@ SCENES.l2d = sc => {
   /* ピアノがない日：とばさずに、画面の けんばんで。たかい とき は みぎの はしっこ、ひくい とき は ひだりの はしっこを 見せる */
   function screenKb() {
     if (screen) screen.remove(); const hi = steps[i].k === "hi";
-    screen = keyboard(hi ? 84 : 24, 2, m => { P.play(m, 0, .6, .25); onNote(m); }); screen.classList.add("tall");
+    screen = hi ? keyboard(84, 1, m => { P.play(m, 0, .6, .25); onNote(m); }, 3) : keyboard(24, 2, m => { P.play(m, 0, .6, .25); onNote(m); }); screen.classList.add("tall");
     const cap = document.createElement("div"); cap.className = "small"; cap.style.textAlign = hi ? "right" : "left"; cap.textContent = hi ? "ピアノの みぎの はしっこ →" : "← ピアノの ひだりの はしっこ";
     screen.prepend(cap); mic.after(screen);
   }
@@ -815,14 +817,21 @@ SCENES.l2f = sc => {
   /* 押した けんばんは まんなかの ふたつ（ド♯・レ♯）だけ ひかる */
   kb.els[61].classList.add("glow2"); kb.els[63].classList.add("glow2");
   sc.appendChild(realKeysSwitch(sc, kb, kb.onKey, undefined, kb.low + 1)); sc.appendChild(kb); sc.appendChild(say); sc.appendChild(dots);
-  /* お手本：さん、はい！ → タ タ タン（♪♪♩ テンポ ♩=90） */
-  const beat = 60 / 90;
+  /* お手本 → テンポに あわせた「さん、はい！」→ くりーとも いっしょに「タ タ タン！」（♪♪♩ ♩=90） */
+  const beat = 60 / 90; ["I1", "I2", "D13", "G8"].forEach(loadV);
+  const ttt = (t0, withVoice) => [[0, "I2", .2], [beat / 2, "I2", .2], [beat, "I1", .5]].forEach(([dt, v, d]) => {
+    if (withVoice) playVAt(v, t0 + dt); setTimeout(() => { if (withVoice) { knock(); P.chord([61, 63], 0, d, .18); } }, Math.max(0, (t0 + dt - P.ac().currentTime) * 1000)); });
   async function demo() {
-    phase = "demo"; taps = []; say.className = "say"; (say.textContent = "きいてね… タ タ タン！", voice("きいてね… タ タ タン！"));
-    MisoListen.mute(beat * 2000 + 900); await wait(500); [0, beat / 2, beat].forEach(t => { setTimeout(() => { knock(); P.chord([61, 63], 0, t === beat ? .5 : .2, .2); }, t * 1000); });
-    await wait(beat * 2000 + 300);
-    (say.textContent = "さん、はい！", voice("さん、はい！")); speak("さん、はい"); await wait(900);
-    phase = "you"; (say.textContent = "どうぞ！ タ タ タン！", voice("どうぞ！ タ タ タン！"));
+    phase = "demo"; taps = []; say.className = "say"; say.textContent = "きいてね。";
+    const real = window.MisoListen && MisoListen.running;
+    await playVoiceThen("G8", 3000); await wait(200);
+    const c = P.ac(), t0 = c.currentTime + .25, t1 = t0 + beat * 2, t2 = t1 + beat * 2;
+    if (real) MisoListen.mute((t2 - c.currentTime) * 1000 - 150);
+    ttt(t0, true); setTimeout(() => { say.textContent = "タ タ タン！"; }, 250);
+    countIn("D13", t1, beat); setTimeout(() => { say.textContent = "さん、はい！"; }, (t1 - c.currentTime) * 1000);
+    setTimeout(() => { phase = "you"; say.className = "say ok"; say.textContent = "いっしょに！ タ タ タン！"; }, (t2 - c.currentTime) * 1000 - 200);
+    /* がめんで やるときは くりーとも いっしょに こえを だす（ピアノで やるときは マイクが ひろうので こえは ださない） */
+    if (!real) [[0, "I2"], [beat / 2, "I2"], [beat, "I1"]].forEach(([dt, v]) => playVAt(v, t2 + dt));
   }
   function check() {
     phase = "check"; const t = taps; taps = [];
@@ -831,11 +840,11 @@ SCENES.l2f = sc => {
       dots.children[round].classList.add("on"); round++; earn(1, door); P.pinpon();
       door.style.setProperty("--open", round / ROUNDS);
       if (round >= ROUNDS) { phase = "end"; say.className = "say ok"; cheer(say, "ガチャ！ ドアが あいたよ！"); setTimeout(() => go("l2g"), 1200); }
-      else { say.className = "say ok"; say.textContent = ["コンコン… あれ？ へんじが ないね。もういちど！", "ドアが すこし あいたよ！もういっかい！"][round - 1]; playVoice(round === 1 ? "D14" : "D15"); setTimeout(demo, 1700); }
+      else { say.className = "say ok"; say.textContent = ["コンコン… あれ？ へんじが ないね。もういちど！", "ドアが すこし あいたよ！もういっかい！"][round - 1]; (async () => { await playVoiceThen(round === 1 ? "D14" : "D15", 5000); await wait(400); if (S.scene === "l2f") demo(); })(); }
     } else { softNo(); say.className = "say"; say.textContent = t.length < 3 ? "タ タ タン、みっつ ノック だよ。もういちど！" : "タ タ タン、もういちど きいてね"; setTimeout(demo, 1500); }
   }
   { const prev = cleanup; cleanup = () => { clearTimeout(tmr); if (prev) prev(); }; }
-  setTimeout(demo, 900);
+  (async () => { await wait(600); await untilQuiet(12000); await wait(300); if (S.scene === "l2f") demo(); })();
 };
 
 SCENES.l2g = sc => {
