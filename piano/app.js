@@ -1,4 +1,4 @@
-const APPV = "20261211u";
+const APPV = "20261211v";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -206,7 +206,7 @@ function goBack() { $("sheet").hidden = true; const prev = (S.nav || []).pop(); 
 const SEQ = {
   intro: ["intro1", "intro2", "intro3", "introW", "intro4", "intro23", "introGP", "introLR", "intro5"],
   sk: ["sk1", "sk2", "sk3", "sk4", "sk5", "skend"],
-  w2: ["w2a", "w2b", "w2r", "w2s1", "w2c", "w2s2", "w2end"],
+  w2: ["w2a", "w2b", "w2s1", "w2c", "w2s2", "w2end"],
   l1: ["lesson1", "lesson1find", "lesson1quiz", "lesson1piano", "lesson1end"],
   l2: ["l2a", "l2b", "l2c", "l2d", "l2e", "l2f", "l2g", "l2end"],
   g3: ["g3", "g3end"],
@@ -625,7 +625,7 @@ SCENES.lesson1piano = sc => {
   /* 画面の けんばんは さいしょから だして、音も なる。本物の ピアノは「ピアノで やる」（グーの かたまりの 音も かぞえる） */
   sc.innerHTML = `<span class="lesson-tag">チャプター2 ・ レッスン1</span>` +
     hero("みんなの ピアノで、ふたつの くろいけんばんの グループを みつけてみよう。<br>みつけたら、グーを つくって「たんたん」って かるく ひいてみよう。") +
-    `<div class="taps"><span>たん</span><span>たん</span></div>` +
+    `<div class="taps"><span>${noteSvg("tan", 34)}たん</span><span>${noteSvg("tan", 34)}たん</span></div>` +
     `<div class="iguide"><b>おうちのひとへ</b>がめんの けんばんで やる ときは、グーでは なく ゆび 1ぽんで ふたつの グループを「たん たん」と 2かい タップします。本物の ピアノでは グーで かるく ひきます。</div>`;
   const say = document.createElement("div"); say.className = "say"; say.innerHTML = "&nbsp;";
   const taps = sc.querySelectorAll(".taps span");
@@ -740,7 +740,7 @@ SCENES.l2d = sc => {
   const sayThen = async t => { const id = VOICE_BY_TEXT[vnorm(t)]; stopVoice(); if (window.MisoListen && MisoListen.running) MisoListen.mute(8000); if (id) await playVoiceThen(id, 9000); if (window.MisoListen && MisoListen.running) MisoListen.mute(250); };
   sc.innerHTML = L2_TAG + `<div class="hero"><img class="kuri" id="l2dImg" src="${ART}bird_m.webp" alt=""><div class="bubble" id="l2dB"></div></div>
     <div class="mic" id="mic"><div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="#4F8DBA" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
-    <div class="taps"><span>たん</span><span>たん</span></div></div><div class="say" id="say">&nbsp;</div><div class="grow"></div>`;
+    <div class="taps"><span>${noteSvg("tan", 34)}たん</span><span>${noteSvg("tan", 34)}たん</span></div></div><div class="say" id="say">&nbsp;</div><div class="grow"></div>`;
   const say = sc.querySelector("#say"), mic = sc.querySelector("#mic"), taps = sc.querySelectorAll(".taps span");
   const start = document.createElement("button"); start.className = "btn big sky"; start.textContent = "ピアノで きかせてね"; sc.appendChild(start);
   const skip = document.createElement("button"); skip.className = "btn light"; skip.textContent = "ピアノが ないときは こちら"; sc.appendChild(skip);
@@ -797,7 +797,7 @@ SCENES.l2e = sc => {
 
 SCENES.l2f = sc => {
   const ROUNDS = 3; let round = 0, taps = [], phase = "demo", tmr = 0;
-  sc.innerHTML = L2_TAG + hero("まんなかの ふたつの くろい けんばんで、「タタタン！」って ノック してね。<br>くりーとの まねっこ だよ。") +
+  sc.innerHTML = L2_TAG + hero("まんなかの ふたつの くろい けんばんで、「タタタン！」って ノック してね。<br>くりーとの まねっこ だよ。") + rhythmStrip(["tata", "tan"]) +
     `<div class="door-wrap"><div class="door" id="door"><div class="knob"></div><div class="plate">だいず</div></div><img class="door-in" src="${ART}calico_cookie.webp" alt="だいず"></div>
 `;
   const say = document.createElement("div"); say.className = "say"; say.id = "say"; say.innerHTML = "&nbsp;"; const door = sc.querySelector("#door");
@@ -1009,12 +1009,14 @@ SCENES.w2c = sc => freePlay(sc, { color: "w", prog: PROG_WHITE, next: "w2s2",
   intro: "こんどは しろで えんそう しよう！<br>しろい けんばんを すきなように ひいてね。",
   wrong: "それは くろ だよ。きょうは しろ！", done: "しろで じょうずに えんそう できたね！", more: "もっと たくさん ひいてみよう！" });
 
-SCENES.w2b = sc => freePlay(sc, { color: "k", prog: PROG_BLACK, next: "w2r",
+SCENES.w2b = sc => freePlay(sc, { color: "k", prog: PROG_BLACK, next: "w2s1",
   intro: "きょうは くろで えんそう しよう！<br>おんがくに あわせて、くろい けんばんを すきなように ひいてね。",
   wrong: "それは しろ だよ。きょうは くろ！", done: "くろで じょうずに えんそう できたね！", more: "もっと たくさん ひいてみよう！" });
 
-/* ===== リズムの れんしゅう（けんばんの まえに）：タン＝♩、タタ＝♫、ター＝𝅗𝅥。
-   1しょうせつ きく → 2しょうせつ いっしょに いいながら てを たたく。音符の なまえは おぼえなくて よい ===== */
+/* 音符の 絵（タン＝4分、タタ＝8分ふたつ、ター＝2分）。画面の すみに ちいさく 出して、目でも わかるように */
+const rhythmStrip = list => `<div class="rstrip">${list.map(k => `<span>${noteSvg(k, 30)}<b>${k === "tan" ? "タン" : k === "tata" ? "タタ" : "ター"}</b></span>`).join("")}</div>`;
+/* R4 の ながさ（.5 .5 1 1 など）→ タタ・タン・ター */
+const durKinds = D => { const out = []; for (let i = 0; i < D.length; i++) { if (D[i] === .5 && D[i + 1] === .5) { out.push("tata"); i++; } else out.push(D[i] >= 2 ? "taa" : "tan"); } return out; };
 const noteSvg = (k, h = 64) => {
   const w = k === "tata" ? h * .9 : h * .5, head = (x, fill) => `<ellipse cx="${x}" cy="${h * .82}" rx="${h * .13}" ry="${h * .095}" transform="rotate(-20 ${x} ${h * .82})" fill="${fill ? "currentColor" : "none"}" stroke="currentColor" stroke-width="${h * .045}"/>`;
   const stem = x => `<line x1="${x + h * .115}" y1="${h * .8}" x2="${x + h * .115}" y2="${h * .08}" stroke="currentColor" stroke-width="${h * .05}"/>`;
@@ -1024,61 +1026,6 @@ const noteSvg = (k, h = 64) => {
   else { const a = h * .17, b = h * .62; g = head(a, true) + stem(a) + head(b, true) + stem(b) + `<line x1="${a + h * .115}" y1="${h * .1}" x2="${b + h * .115}" y2="${h * .1}" stroke="currentColor" stroke-width="${h * .12}"/>`; }
   return `<svg class="nsvg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${g}</svg>`;
 };
-SCENES.w2r = sc => {
-  const KINDS = [
-    { k: "tan", word: "タン", per: 4, len: 1, v: [["I1", 0]] },
-    { k: "tata", word: "タタ", per: 4, len: 1, v: [["I2", 0], ["I2", .5]] },
-    { k: "taa", word: "ター", per: 2, len: 2, v: [["I3s", 0]] }];
-  sc.innerHTML = C2_TAG + `<div class="hero">${kuri()}${bubble("けんばんの まえに、リズムの れんしゅう だよ！<br>くりーとの まねを して、くちで いいながら てを たたこう。")}</div>` +
-    `<div class="rw-card"><div class="rw-big" id="rwBig"></div><div class="rw-word" id="rwWord"></div></div><div class="rw-bar" id="rwBar"></div>` +
-    `<div class="iguide"><b>おうちのひとへ</b>タン は ♩（4ぶおんぷ）、タタ は ♫（8ぶおんぷ）、ター は 2ぶおんぷ です。おんぷの なまえは おぼえなくて だいじょうぶ。タタ は タ と タ の あいだを あけずに、つなげて いいます。おうちのひとも いっしょに こえに だして、てを たたいてください。</div>`;
-  const big = sc.querySelector("#rwBig"), word = sc.querySelector("#rwWord"), barEl = sc.querySelector("#rwBar");
-  const say = document.createElement("div"); say.className = "say"; say.innerHTML = "&nbsp;";
-  const pad = document.createElement("button"); pad.type = "button"; pad.className = "rw-pad"; pad.textContent = "👏 タップ / てを たたく"; sc.appendChild(pad); sc.appendChild(say); sc.appendChild(sc.querySelector(".iguide"));
-  const BEAT = 60 / 80; let timers = [], metroT = 0, grid0 = 0, nb = 0, stage = 0, taps = 0;
-  const T = (f, ms) => timers.push(setTimeout(f, ms));
-  const tick = (when, acc) => { const c = P.ac(); if (!c) return; const o = c.createOscillator(), g = c.createGain(); o.type = "triangle"; o.frequency.value = acc ? 1320 : 990;
-    g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(acc ? .4 : .28, when + .004); g.gain.exponentialRampToValueAtTime(.0001, when + .07); o.connect(g); g.connect(c.destination); o.start(when); o.stop(when + .1); };
-  const clap = () => { const c = P.ac(); if (!c) return; const t = c.currentTime, n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * .08, c.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); n.buffer = b; const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1500; const g = c.createGain(); g.gain.value = .6; n.connect(f); f.connect(g); g.connect(c.destination); n.start(t); };
-  pad.onclick = () => { P.ac(); clap(); taps++; pad.classList.remove("hit"); void pad.offsetWidth; pad.classList.add("hit"); };
-  function startMetro() { const c = P.ac(); if (!c) return; grid0 = c.currentTime + .3; nb = 0;
-    const pump = () => { const c2 = P.ac(); if (!c2) return; while (grid0 + nb * BEAT < c2.currentTime + .25) { const t = grid0 + nb * BEAT; if (t > c2.currentTime - .02) tick(t, nb % 4 === 0); nb++; } };
-    pump(); metroT = setInterval(pump, 50); }
-  const nextBar = () => { const c = P.ac(), now = (c ? c.currentTime : 0) + .15; return grid0 + Math.max(0, Math.ceil((now - grid0) / (4 * BEAT))) * 4 * BEAT; };
-  /* 1しょうせつ：くりーとが いう ＋ おんぷが じゅんばんに ひかる */
-  const playBar = (K, t0, mode) => {
-    const c = P.ac(), d = t0 - c.currentTime, slots = barEl.children;
-    for (let i = 0; i < K.per; i++) {
-      const at = t0 + i * K.len * BEAT;
-      K.v.forEach(([id, off]) => playVAt(id, at + off * BEAT, 0, id === "I3s" ? BEAT * 1.9 : undefined));
-      T(() => { [...slots].forEach(x => x.classList.remove("on")); slots[i].classList.add("on", mode); }, (d + i * K.len * BEAT) * 1000);
-    }
-    T(() => [...slots].forEach(x => x.classList.remove("on", "you", "kuri")), (d + 4 * BEAT - .05) * 1000);
-  };
-  function runStage() {
-    const K = KINDS[stage]; taps = 0;
-    big.innerHTML = noteSvg(K.k, 96); word.textContent = K.word;
-    barEl.innerHTML = new Array(K.per).fill(0).map(() => `<span>${noteSvg(K.k, 46)}<b>${K.word}</b></span>`).join("");
-    const t1 = nextBar(), d1 = t1 - P.ac().currentTime;
-    say.className = "say"; say.textContent = "きいてね"; playVoice("G8");
-    playBar(K, t1 + 4 * BEAT, "kuri");
-    T(() => { say.textContent = "いっしょに！ くちで いいながら てを たたこう"; }, (d1 + 7 * BEAT) * 1000);
-    playBar(K, t1 + 8 * BEAT, "you"); playBar(K, t1 + 12 * BEAT, "you");
-    T(() => { say.className = "say ok"; say.textContent = taps > 0 ? "じょうず！" : "いいね！"; if (taps > 0) earn(1, pad);
-      stage++; if (stage < KINDS.length) T(runStage, 900); else finish(); }, (d1 + 16 * BEAT) * 1000);
-  }
-  function finish() { clearInterval(metroT); cheer(say, "タン、タタ、ター、じょうずに いえたね！"); P.pinpon();
-    const again = document.createElement("button"); again.className = "btn light"; again.textContent = "もういちど"; again.onclick = () => go("w2r"); sc.appendChild(again); next(sc, "つぎへ", "w2s1"); }
-  const startBtn = document.createElement("button"); startBtn.className = "btn big"; startBtn.textContent = "▶ はじめる"; pad.before(startBtn);
-  let started = false;
-  const start = async () => { if (started) return; started = true; startBtn.hidden = true; P.ac(); await Promise.all(["I1", "I2", "I3s", "G8"].map(loadV)); startMetro(); T(runStage, 300); };
-  startBtn.onclick = start;
-  big.innerHTML = noteSvg("tan", 96); word.textContent = "タン";
-  (async () => { await wait(700); await untilQuiet(12000); await wait(300); if (S.scene === "w2r") start(); })();
-  const prev = cleanup; cleanup = () => { timers.forEach(clearTimeout); clearInterval(metroT); if (prev) prev(); };
-};
-
 /* チャプター2 レッスン3 ふたつ・みっつの きょく：1小節ごとに「ふたつ！」「みっつ！」。光らない → 2拍たっても ひけないと ヒントで 光る */
 SCENES.g3 = sc => {
   missReset("g3");
@@ -1152,7 +1099,7 @@ function playAlong(sc, o) {
   const isK = SONGS_W2[o.song].color === "k";
   sc.innerHTML = C2_TAG + `<div class="today ${isK ? "tk" : "tw"}">はい、${isK ? "くろ" : "しろ"}！</div>` + `<div class="hero">${kuri()}${bubble(o.intro)}</div>` +
     `<div class="cue" id="cue"><span>${isK ? "くろ" : "しろ"}</span></div>` +
-    `<div class="taabar" id="taabar"><i></i><b>たーあー</b></div>` +
+    `<div class="taarow">${noteSvg("taa", 40)}<div class="taabar" id="taabar"><i></i><b>たーあー</b></div></div>` +
     `<div class="iguide"><b>おうちのひとへ</b>「ターあー」は 2はくの ながい おとです。けんばんを おしたまま、こえに だして「ターあー」と いいながら ひかせてください。</div>`;
   const cueEl = sc.querySelector("#cue"), barEl = sc.querySelector("#taabar"), say = document.createElement("div"); say.className = "say"; say.innerHTML = "&nbsp;";
   /* ながさ バー：2拍で いっぱいに なる（「ターあー」の ながさが 目で わかる） */
@@ -1318,7 +1265,8 @@ function rhythmOk(t, d) {
 }
 
 function rhythmCopy(sc, o) {
-  sc.innerHTML = R4_TAG + hero(o.intro);
+  sc.innerHTML = R4_TAG + hero(o.intro) + `<div id="r4strip"></div>`;
+  const stripEl = sc.querySelector("#r4strip");
   const LIST = R4_PAT.slice();   /* 5つで じゅうぶん */
   const say = document.createElement("div"); say.className = "say"; say.innerHTML = "&nbsp;";
   const dots = dotsEl(LIST.length);
@@ -1349,7 +1297,7 @@ function rhythmCopy(sc, o) {
     const c = P.ac(), rel = x => (x - c.currentTime) * 1000;
     if (k === 0) {
       if (r >= LIST.length) { running = false; P.chord(grp().keys.concat([42, 54]), t - c.currentTime, 1.4, .18); T(async () => { await untilQuiet(4000); await wait(300); if (S.scene === o.scene) goTo(o.next); }, rel(t) + 1800); return false; }
-      const D = LIST[r], g = grp(); phase = "demo";
+      const D = LIST[r], g = grp(); phase = "demo"; T(() => { stripEl.innerHTML = rhythmStrip(durKinds(D)); }, rel(t) - 300);
       let at = t; D.forEach(d => { P.chord(g.keys, at - c.currentTime, Math.min(d, 1.6) * B * .9, .3); playVAt(R4_SYL(d), at - .04); T(() => flashK(g.keys), rel(at)); at += d * B; });
       if (window.MisoListen) MisoListen.mute(rel(t + bar * 2) - 120);
       say1(t, "きいてね");
