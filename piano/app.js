@@ -1,4 +1,4 @@
-const APPV = "20261211j";
+const APPV = "20261211k";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -95,7 +95,7 @@ function byAge(list, min = 3) {
 const VBUF = {};
 async function loadV(id) {
   if (VBUF[id] || !VOICE_HAVE.has(id)) return VBUF[id]; const c = P.ac(); if (!c) return;
-  try { const r = await fetch("voice/" + id + ".mp3?v=" + APPV); VBUF[id] = await c.decodeAudioData(await r.arrayBuffer()); } catch (e) { }
+  try { const r = await fetch(VOICE_URL(id)); VBUF[id] = await c.decodeAudioData(await r.arrayBuffer()); } catch (e) { }
   return VBUF[id];
 }
 function playVAt(id, when, off = 0, dur) {
@@ -106,7 +106,7 @@ function playVAt(id, when, off = 0, dur) {
 }
 /* 「いち・に・さん・はい」「さん・はい」を 1拍ずつ きりわけて、テンポに あわせて ならす（アツコさんの 録音から） */
 const COUNT_CUTS = { E2: [[0.03, .5], [.64, .42], [1.27, .45], [1.88, .4]], D13: [[0.05, .5], [.67, .38]] };
-function countIn(id, t0, beat) { (COUNT_CUTS[id] || []).forEach(([o, d], k) => playVAt(id, t0 + k * beat - .05, o, d)); }
+function countIn(id, t0, beat) { ((LANG !== "ja" && COUNT_CUTS_L[LANG + id]) || COUNT_CUTS[id] || []).forEach(([o, d], k) => playVAt(id, t0 + k * beat - .05, o, d)); }
 /* ストリングスのような ひびき（リズムなし）：どの けんばんを ひいても きれいに きこえる */
 function pad(notes, vol = .05) {
   const c = P.ac(); if (!c) return () => { };
@@ -399,22 +399,26 @@ const VOICE_BY_TEXT = {}; for (const id in VOICE_TEXT) VOICE_BY_TEXT[vnorm(VOICE
 let vAudio = null, vLast = "", vLastAt = 0, pendingSound = null;
 /* リンクから ひらいた ときなど、まだ 画面に さわっていないと iPhone は 音を 止める → さいしょに さわった ときに 流す */
 document.addEventListener("pointerdown", () => { if (pendingSound) { const f = pendingSound; pendingSound = null; f(); } }, true);
+/* ことばごとの こえ：英語・スペイン語は voice/en, voice/es。リズムの「タン・タ・ター」は 日本語の まま */
+const VOICE_SHARED = /^I[123]s?$/;
+const VOICE_URL = id => (LANG !== "ja" && !VOICE_SHARED.test(id) ? `voice/${LANG}/` : "voice/") + id + ".mp3?v=" + APPV;
 function playVoice(id) {
   if (!VOICE_HAVE.has(id)) return false;
+  if (LANG !== "ja" && !VOICE_SHARED.test(id) && !VOICE_HAVE_L.has(id)) return false;
   /* まえの セリフが まだ とちゅう（タップされて いない）なら、おわってから ながす */
   if (vAudio && !vAudio.paused && !vAudio.ended && Date.now() - lastTap > 600 && !nameBusy) { const cur = vAudio; cur.addEventListener("ended", () => { if (vAudio === cur) playVoice(id); }, { once: true }); return true; }
   if (nameBusy) { vLast = vnorm(VOICE_TEXT[id] || ""); vLastAt = Date.now(); nameBusy.then(() => playVoice(id)); return true; }
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { }
   if (vAudio) { vAudio.pause(); vAudio = null; }
   vLast = vnorm(VOICE_TEXT[id] || ""); vLastAt = Date.now();
-  const a = new Audio("voice/" + id + ".mp3?v=" + APPV); vAudio = a;
+  const a = new Audio(VOICE_URL(id)); vAudio = a;
   a.addEventListener("loadedmetadata", () => { if (window.MisoListen) MisoListen.mute((a.duration || 3) * 1000 + 300); });
   if (window.MisoListen) MisoListen.mute(4000);
   a.play().catch(() => { pendingSound = () => a.play().catch(() => { }); }); return true;
 }
 const playVoiceThen = async (id, maxMs = 7000) => { if (nameBusy) await nameBusy; return await new Promise(ok => { if (!playVoice(id)) return ok(false); const a = vAudio, t = setTimeout(() => ok(true), maxMs); a.addEventListener("ended", () => { clearTimeout(t); ok(true); }, { once: true }); a.addEventListener("error", () => { clearTimeout(t); ok(false); }, { once: true }); }); };
 const voice = (t, force) => { if (!force && window.MisoListen && MisoListen.running) return false; const n = vnorm(t), id = VOICE_BY_TEXT[n]; if (!id) return false; const now = Date.now(); if (n === vLast && now - vLastAt < 1500) return true; vLast = n; vLastAt = now; return playVoice(id); };
-const speak = t => { if (voice(t, true)) return; try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g, "")); u.lang = "ja-JP"; u.rate = 0.9; u.pitch = 1.3; speechSynthesis.speak(u); if (!navigator.userActivation || !navigator.userActivation.hasBeenActive) pendingSound = () => { speechSynthesis.cancel(); speechSynthesis.speak(u); }; } catch (e) { } };
+const speak = t => { if (voice(t, true)) return; try { if (LANG !== "ja" || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g, "")); u.lang = "ja-JP"; u.rate = 0.9; u.pitch = 1.3; speechSynthesis.speak(u); if (!navigator.userActivation || !navigator.userActivation.hasBeenActive) pendingSound = () => { speechSynthesis.cancel(); speechSynthesis.speak(u); }; } catch (e) { } };
 const SK_TAG = `<span class="lesson-tag">チャプター1 ・ レッスン1</span>`;
 function dotsEl(n) { const d = document.createElement("div"); d.className = "dots"; d.innerHTML = "<i></i>".repeat(n); return d; }
 
@@ -1269,7 +1273,7 @@ function rhythmCopy(sc, o) {
       say1(t, "きいてね");
     } else if (k === 1) {
       /* ワルツ（3びょうし）なので「いち、に、はい！」 */
-      const cut = COUNT_CUTS.E2; [[0, 0], [1, 1], [2, 3]].forEach(([beat, ci]) => playVAt("E2", t + beat * B - .05, cut[ci][0], cut[ci][1]));
+      const cut = (LANG !== "ja" && COUNT_CUTS_L[LANG + "E2"]) || COUNT_CUTS.E2; [[0, 0], [1, 1], [2, 3]].forEach(([beat, ci]) => playVAt("E2", t + beat * B - .05, cut[ci][0], cut[ci][1]));
       say1(t, "いち、に、はい！");
       T(() => { phase = "you"; taps = []; }, rel(t + bar - B * .4));
     } else if (k === 2) {

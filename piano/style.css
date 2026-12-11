@@ -275,3 +275,8 @@ body.quiet .scene .knocks{display:flex !important}
 /* ことりさんは ちいさく、ぞうさんは おおきく（2026-12-11） */
 .hero .kuri.kotori-s{transform:scale(.6);transform-origin:50% 90%}
 .hero .kuri.zou-l{transform:scale(1.15);transform-origin:50% 90%}
+
+/* ことばの きりかえ */
+.lang-sw{display:flex;gap:8px;justify-content:center;margin:6px 0 10px}
+.lang-sw button{border:2px solid #fff;background:rgba(255,255,255,.55);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;color:#3a2e22}
+.lang-sw button.on{background:#fff}
