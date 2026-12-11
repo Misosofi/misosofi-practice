@@ -280,3 +280,12 @@ body.quiet .scene .knocks{display:flex !important}
 .lang-sw{display:flex;gap:8px;justify-content:center;margin:6px 0 10px}
 .lang-sw button{border:2px solid #fff;background:rgba(255,255,255,.55);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;color:#3a2e22}
 .lang-sw button.on{background:#fff}
+
+/* 「ターあー」の ながさ バー */
+.taabar{position:relative;align-self:center;width:min(78%,320px);height:30px;border-radius:15px;background:#EFE6D6;overflow:hidden;margin:4px 0}
+.taabar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:15px;background:#9BBF7E}
+.taabar.kuri i{background:#7FA6C9}
+.taabar.run i{animation:taafill var(--d,1.8s) linear forwards}
+.taabar b{position:relative;display:block;text-align:center;line-height:30px;font-size:17px;font-weight:800;color:#3a2e22}
+@keyframes taafill{from{width:0}to{width:100%}}
+.kbd .demo{background:#7FA6C9!important;box-shadow:0 0 14px #7FA6C9}

@@ -1,4 +1,4 @@
-const APPV = "20261211o";
+const APPV = "20261211q";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -1087,20 +1087,32 @@ const SONGS_W2 = {
     harm: ["C","C","F","C","F","C","G","C","C","G","C","G","C","G","C","G","C","C","F","C","F","C","G","C"],
     chords: { C: [36, [60, 64, 67]], F: [41, [60, 65, 69]], G: [43, [59, 62, 67]] } }
 };
+/* ながい「ター」：ピアノの 音に やわらかい のばし音を かさねて、2拍 しっかり のびる */
+function longTone(m, when, dur, vol = .3) {
+  P.play(m, when, dur, vol); const c = P.ac(); if (!c) return;
+  const t = c.currentTime + when, f = 440 * Math.pow(2, (m - 69) / 12), g = c.createGain();
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .06); g.gain.setValueAtTime(.07, t + Math.max(.1, dur - .2)); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .3);
+  [[1, "triangle", 1], [2, "sine", .3]].forEach(([h, ty, a]) => { const o = c.createOscillator(), gg = c.createGain(); o.type = ty; o.frequency.value = f * h; gg.gain.value = a; o.connect(gg); gg.connect(g); o.start(t); o.stop(t + dur + .35); });
+  g.connect(c.destination);
+}
 /* こえに あわせて ひく（よびかけ と こたえ）：
    くりーとが「ターあー」と くろ（しろ）を ひく →「さん、はい！」→ こどもが 1かい ひく。タイミングの はんていは しない */
 function playAlong(sc, o) {
   const isK = SONGS_W2[o.song].color === "k";
   sc.innerHTML = C2_TAG + `<div class="today ${isK ? "tk" : "tw"}">はい、${isK ? "くろ" : "しろ"}！</div>` + `<div class="hero">${kuri()}${bubble(o.intro)}</div>` +
-    `<div class="cue" id="cue"><span>${isK ? "くろ" : "しろ"}</span></div>`;
-  const cueEl = sc.querySelector("#cue"), say = document.createElement("div"); say.className = "say"; say.innerHTML = "&nbsp;";
-  const N = byAge(new Array(8).fill(0), 3).length, dots = dotsEl(N);
+    `<div class="cue" id="cue"><span>${isK ? "くろ" : "しろ"}</span></div>` +
+    `<div class="taabar" id="taabar"><i></i><b>たーあー</b></div>` +
+    `<div class="iguide"><b>おうちのひとへ</b>「ターあー」は 2はくの ながい おとです。けんばんを おしたまま、こえに だして「ターあー」と いいながら ひかせてください。</div>`;
+  const cueEl = sc.querySelector("#cue"), barEl = sc.querySelector("#taabar"), say = document.createElement("div"); say.className = "say"; say.innerHTML = "&nbsp;";
+  /* ながさ バー：2拍で いっぱいに なる（「ターあー」の ながさが 目で わかる） */
+  const bar = (delayS, who) => T(() => { barEl.className = "taabar " + who; barEl.style.setProperty("--d", (BEAT * 2) + "s"); void barEl.offsetWidth; barEl.classList.add("run"); }, delayS * 1000);
+  const N = byAge(new Array(8).fill(0), 3).length, dots = dotsEl(N), BEAT = 60 / 66;
   let r = 0, turn = false, timers = [], stopPad = null, lastWrong = 0, waitT = 0;
   const T = (f, ms) => timers.push(setTimeout(f, ms));
   const keysOf = isK ? [49, 51, 54, 56, 58, 61, 63, 66, 68, 70] : [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71];
   const kb = keyboard(48, 2, (m, el, real) => {
     const good = isK ? isBlack(m) : !isBlack(m);
-    if (!real) P.play(m, 0, good ? 1.4 : .3, good ? .28 : .12);
+    if (!real) { if (good) longTone(m, 0, BEAT * 2); else P.play(m, 0, .3, .12); }
     if (!turn) return;
     if (!good) { const t = Date.now(); if (t - lastWrong > 1500) { lastWrong = t; say.className = "say ng"; say.textContent = isK ? "それは しろ だよ。くろ だよ！" : "それは くろ だよ。しろ だよ！"; } return; }
     turn = false; clearTimeout(waitT); dots.children[r].classList.add("on"); cueEl.classList.remove("go"); cueEl.classList.add("hit");
@@ -1114,36 +1126,52 @@ function playAlong(sc, o) {
   sc.appendChild(realKeysSwitch(sc, kb, kb.onKey, undefined, (isK ? kb.low + 1 : kb.low))); sc.appendChild(kb); sc.appendChild(say); sc.appendChild(dots);
   /* 1かい＝4拍：①②「たーあー」（くりーと）③「さん」④「はい」→ つぎの ①で こどもが ひく。
      ずっと やさしい 拍（コッ・コッ）と ストリングスが ながれる */
-  const BEAT = 60 / 66;
   const tick = (when, acc) => { const c = P.ac(); if (!c) return; const o = c.createOscillator(), g = c.createGain(); o.type = "triangle"; o.frequency.value = acc ? 1320 : 990;
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(acc ? .42 : .3, when + .004); g.gain.exponentialRampToValueAtTime(.0001, when + .07); o.connect(g); g.connect(c.destination); o.start(when); o.stop(when + .1); };
   function round() {
     cueEl.classList.remove("hit", "go"); turn = false; say.className = "say";
-    const c = P.ac(), t0 = (c ? c.currentTime : 0) + .15;
-    for (let b = 0; b < 8; b++) tick(t0 + b * BEAT, b % 4 === 0);
+    const c = P.ac(), t0 = nextBar(), d = t0 - (c ? c.currentTime : 0);
     /* くりーとの ばん：ながい 音（ター）を 1つ（2拍） */
     const m = keysOf[Math.floor(Math.random() * keysOf.length)];
-    P.play(m, .15, BEAT * 2, .3); playVAt("I3s", t0); say.textContent = "たーあー";
-    if (window.MisoListen) MisoListen.mute((BEAT * 4 + .3) * 1000);
+    longTone(m, d, BEAT * 2); playVAt("I3s", t0); T(() => { say.textContent = "たーあー"; }, d * 1000); light(m, d); bar(d, "kuri");
+    if (window.MisoListen) MisoListen.mute((d + BEAT * 4 + .15) * 1000);
     /* ③さん ④はい（テンポに あわせて） */
     countIn("D13", t0 + BEAT * 2, BEAT);
-    T(() => { say.textContent = "さん、はい！"; }, (.15 + BEAT * 2) * 1000);
-    T(() => { turn = true; cueEl.classList.add("go"); say.textContent = isK ? "くろ を ひいてね" : "しろ を ひいてね";
-      waitT = setTimeout(() => { if (turn) { turn = false; say.textContent = "ゆっくりで いいよ。もういちど"; T(round, 1400); } }, 6000); }, (.15 + BEAT * 4 - .1) * 1000);
+    T(() => { say.textContent = "さん、はい！"; }, (d + BEAT * 2) * 1000);
+    /* こどもの ばん：バーが のびる あいだ「ターあー」と くちで いいながら ひく。画面で やる ときは くりーとも いっしょに いう */
+    bar(d + BEAT * 4, "you");
+    if (!(window.MisoListen && MisoListen.running)) playVAt("I3s", t0 + BEAT * 4);
+    T(() => { turn = true; cueEl.classList.add("go"); say.textContent = "くちで「ターあー」と いいながら ひいてね";
+      waitT = setTimeout(() => { if (turn) { turn = false; say.textContent = "ゆっくりで いいよ。もういちど"; T(round, 1400); } }, 6000); }, (d + BEAT * 4 - .1) * 1000);
   }
   function finish() {
-    if (stopPad) stopPad(); stopPad = null;
+    if (stopPad) stopPad(); stopPad = null; clearInterval(metroT);
     cheer(say, "ぴったり あわせて ひけたね！"); P.pinpon();
     const again = document.createElement("button"); again.className = "btn light"; again.textContent = "もういちど ひく"; again.onclick = () => go(S.scene); sc.appendChild(again);
     next(sc, "つぎへ", o.next);
   }
   let started = false;
   const start = async () => { if (started) return; started = true; startBtn.hidden = true; P.ac(); await Promise.all([loadV("I3s"), loadV("D13")]);
-    stopPad = pad(isK ? PAD_BLACK : PAD_WHITE, .07); T(round, 1800); };
+    stopPad = pad(isK ? PAD_BLACK : PAD_WHITE, .07); startMetro(); T(demo, 600); };
+  /* メトロノームは ずっと おなじ 拍で ながれつづける（ラウンドごとに かさならない）。ラウンドは つぎの 小節の あたまから */
+  let grid0 = 0, nb = 0, metroT = 0;
+  function startMetro() { const c = P.ac(); if (!c) return; grid0 = c.currentTime + .25; nb = 0;
+    const pump = () => { const c2 = P.ac(); if (!c2) return; while (grid0 + nb * BEAT < c2.currentTime + .25) { const t = grid0 + nb * BEAT; if (t > c2.currentTime - .02) tick(t, nb % 4 === 0); nb++; } };
+    pump(); metroT = setInterval(pump, 50); }
+  function nextBar() { const c = P.ac(), now = (c ? c.currentTime : 0) + .12; const k = Math.max(0, Math.ceil((now - grid0) / (4 * BEAT))); return grid0 + k * 4 * BEAT; }
+  /* おてほん：くりーとが 2かい「ターあー」（けんばんが ひかって、バーが のびる）→ それから まねっこ */
+  function demo() {
+    const c = P.ac(), t0 = nextBar(), d = t0 - (c ? c.currentTime : 0); say.className = "say"; say.textContent = "みててね。ながく「ターあー」";
+    if (window.MisoListen) MisoListen.mute((d + BEAT * 8 + .2) * 1000);
+    [0, 4].forEach(k => { const m = keysOf[Math.floor(keysOf.length / 2) + k / 4]; longTone(m, d + k * BEAT, BEAT * 2); playVAt("I3s", t0 + k * BEAT); light(m, d + k * BEAT); bar(d + k * BEAT, "kuri"); });
+    T(() => { say.textContent = "こんどは まねっこ！"; }, (d + BEAT * 6) * 1000);
+    T(round, (d + BEAT * 7.5) * 1000);
+  }
+  const light = (m, delayS) => T(() => { const el = kb.els[m]; if (!el) return; el.classList.add("demo"); setTimeout(() => el.classList.remove("demo"), BEAT * 2000); }, delayS * 1000);
   startBtn.onclick = start;
   /* マイクが ついていても 説明の こえは ながす → おわったら じどうで はじまる */
   (async () => { await wait(400); if (window.MisoListen && MisoListen.running) MisoListen.mute(9000); await playVoiceThen(isK ? "H1" : "H2", 12000); await wait(500); if (S.scene === o.scene) start(); })();
-  const prev = cleanup; cleanup = () => { turn = false; clearTimeout(waitT); timers.forEach(clearTimeout); if (stopPad) stopPad(); if (prev) prev(); };
+  const prev = cleanup; cleanup = () => { turn = false; clearTimeout(waitT); clearInterval(metroT); timers.forEach(clearTimeout); if (stopPad) stopPad(); if (prev) prev(); };
 }
 SCENES.w2s1 = sc => playAlong(sc, { scene: "w2s1", song: "joy", next: "w2c",
   intro: "くりーとの まねっこ だよ。<br>くりーとが「ターあー」と ひいたら、<br>「さん、はい！」で くろい けんばんを ひいてね。" });
