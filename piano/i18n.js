@@ -33,9 +33,9 @@
   /* ホームに ことばの きりかえ */
   function addSwitch() {
     const cov = document.querySelector(".cover"); if (!cov || cov.querySelector(".lang-sw")) return;
-    if (!VOICE_HAVE_L.size && LANG === "ja" && !/[?&]lang=1/.test(location.search)) return;   /* こえが そろうまでは かくしておく */
+    if (!VOICE_HAVE_LS.en.length && LANG === "ja" && !/[?&]lang=1/.test(location.search)) return;   /* こえが そろうまでは かくしておく */
     const d = document.createElement("div"); d.className = "lang-sw";
-    [["ja", "日本語"], ["en", "English"], ["es", "Español"]].forEach(([k, t]) => {
+    [["ja", "日本語"], ["en", "English"], ["es", "Español"]].filter(([k]) => k === "ja" || VOICE_HAVE_LS[k].length).forEach(([k, t]) => {
       const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.dataset.i18n = LANG; b.dataset.i18nSrc = t; if (k === LANG) b.className = "on";
       b.onclick = () => { try { localStorage.setItem("miso-piano-lang", k); } catch (e) { } location.reload(); }; d.appendChild(b);
     });
