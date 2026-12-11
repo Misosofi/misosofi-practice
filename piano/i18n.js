@@ -4,8 +4,8 @@
   const norm = t => String(t).replace(/<[^>]+>/g, "").replace(/[\s、。！？!?「」『』（）()…・〜~ー,.：:→←▶■✕🎹⌂♪]/g, "");
   const MAP = {};
   if (LI >= 0) {
-    for (const k in I18N_UI) MAP[norm(k)] = I18N_UI[k][LI];
     for (const id in VOICE_TEXT) if (I18N_LINES[id]) MAP[norm(VOICE_TEXT[id])] = I18N_LINES[id][LI];
+    for (const k in I18N_UI) MAP[norm(k)] = I18N_UI[k][LI];   /* 画面の 文字の じしょを ゆうせん */
   }
   window.I18N_T = t => { if (LI < 0) return t; const v = MAP[norm(t)]; return v || t; };
   const SEL = ".bubble, .say, button, .btn, .iguide, .small, .today, .cue span, .lesson-tag, .tag, .plate, .fill-word, .fill-tap, .cv-sub, .cv-title, .cv-badge, .cv-brand, .rmsg, .mic-state, .taps span, .pick span, label, h1, h2, h3, .chip, .who";
