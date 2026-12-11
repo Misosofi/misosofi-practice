@@ -12,8 +12,10 @@ window.addEventListener("message", async e => {
   log(d.files.length + " こ うけとりました");
   const z = new JSZip(); d.files.forEach(f => z.file(f.name, f.blob));
   const out = await z.generateAsync({ type: "blob" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(out); a.download = d.zipName || "voices.zip"; document.body.appendChild(a); a.click();
-  log("ダウンロード：" + a.download + "（" + Math.round(out.size / 1024) + "KB）");
+  /* ダウンロードは ボタンを おした ときに（ブラウザの「つづけて ダウンロード」の ブロックを さける） */
+  const btn = document.createElement("button"); btn.textContent = "⬇ " + (d.zipName || "voices.zip"); btn.style.cssText = "display:block;font-size:28px;padding:30px;margin:20px 0;width:100%";
+  btn.onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(out); a.download = d.zipName || "voices.zip"; document.body.appendChild(a); a.click(); log("ダウンロード：" + a.download + "（" + Math.round(out.size / 1024) + "KB）"); btn.remove(); };
+  document.body.prepend(btn);
   e.source.postMessage({ ok: true, size: out.size }, e.origin);
 });
 if (window.opener) window.opener.postMessage({ ready: true }, "*");
