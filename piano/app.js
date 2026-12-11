@@ -1,4 +1,4 @@
-const APPV = "20261211q";
+const APPV = "20261211r";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -621,41 +621,25 @@ SCENES.lesson1quiz = sc => {
 
 /* レッスン1-4：ほんものの ピアノで グー「タンタン」（マイクで聞く） */
 SCENES.lesson1piano = sc => {
+  /* 画面の けんばんは さいしょから だして、音も なる。本物の ピアノは「ピアノで やる」（グーの かたまりの 音も かぞえる） */
   sc.innerHTML = `<span class="lesson-tag">チャプター2 ・ レッスン1</span>` +
     hero("みんなの ピアノで、ふたつの くろいけんばんの グループを みつけてみよう。<br>みつけたら、グーを つくって「たんたん」って かるく ひいてみよう。") +
-    `<div class="mic" id="mic"><div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="#4F8DBA" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
-      <div class="taps"><span>たん</span><span>たん</span></div></div>
-    <div class="say" id="say">&nbsp;</div><div class="grow"></div>`;
-  const say = sc.querySelector("#say"), mic = sc.querySelector("#mic"), taps = sc.querySelectorAll(".taps span");
-  const start = document.createElement("button"); start.className = "btn big sky"; start.textContent = "ピアノで きかせてね"; sc.appendChild(start);
-  const skip = document.createElement("button"); skip.className = "btn light"; skip.textContent = "ピアノが ないときは こちら"; sc.appendChild(skip);
-  let hits = 0, lastAt = 0, done = false, screen = false;
-  const finish = () => { done = true; MisoListen.stop(); mic.classList.remove("on"); cheer(say, "じょうず！ふたつの グループだね！"); P.pinpon(); earn(screen ? 1 : 3, mic); setTimeout(() => go("lesson1end"), 1600); };
-  const onNote = m => {
-    if (done) return; const pc = m % 12, now = performance.now();
+    `<div class="taps"><span>たん</span><span>たん</span></div>` +
+    `<div class="iguide"><b>おうちのひとへ</b>がめんの けんばんで やる ときは、グーでは なく ゆび 1ぽんで ふたつの グループを「たん たん」と 2かい タップします。本物の ピアノでは グーで かるく ひきます。</div>`;
+  const say = document.createElement("div"); say.className = "say"; say.innerHTML = "&nbsp;";
+  const taps = sc.querySelectorAll(".taps span");
+  let hits = 0, lastAt = 0, done = false, usedReal = false;
+  const finish = () => { done = true; MisoListen.stop(); cheer(say, "じょうず！ふたつの グループだね！"); P.pinpon(); earn(usedReal ? 3 : 1, taps[1]); setTimeout(() => go("lesson1end"), 1600); };
+  const onNote = (m, real) => {
+    if (done) return; if (real) usedReal = true; const pc = m % 12, now = performance.now();
     if (pc === 1 || pc === 3) {
       if (now - lastAt < 150) return; lastAt = now; taps[Math.min(hits, 1)].classList.add("on"); hits++;
       if (hits >= 2) { done = true; setTimeout(finish, 500); } else { say.className = "say ok"; (say.textContent = "たん！もういっかい！", voice("たん！もういっかい！")); }
     } else if (pc === 6 || pc === 8 || pc === 10) { say.className = "say ng"; (say.textContent = "それは みっつの グループだよ", voice("それは みっつの グループだよ")); }
     else { say.className = "say ng"; (say.textContent = "それは しろい けんばんだよ", voice("それは しろい けんばんだよ")); }
   };
-  start.onclick = async () => {
-    start.disabled = true; say.className = "say"; (say.textContent = "きいているよ…", voice("きいているよ…"));
-    try {
-      await MisoListen.start({
-        onLevel: db => mic.style.setProperty("--lv", Math.max(.8, Math.min(1.25, .8 + (db + 60) / 80))),
-        onNote
-      });
-      mic.classList.add("on"); start.hidden = true;
-    } catch (e) { start.disabled = false; say.className = "say ng"; (say.textContent = "マイクが つかえなかったよ", voice("マイクが つかえなかったよ")); }
-  };
-  /* ピアノがない日：とばさずに、画面の けんばんで 同じ ことを する（コインは すこしだけ） */
-  skip.onclick = () => {
-    MisoListen.stop(); screen = true; start.hidden = true; skip.hidden = true; mic.classList.remove("on"); mic.querySelector(".ring").hidden = true;
-    const kb = keyboard(48, 2, m => { P.play(m, 0, .6, .25); onNote(m); }); kb.classList.add("tall"); mic.after(kb);
-    say.className = "say"; say.innerHTML = "がめんの けんばんは、グーでは なく<br>ゆび 1ぽんで ふたつの グループを「たん たん」";
-  };
-  cleanup = () => MisoListen.stop();
+  const kb = keyboard(48, 2, (m, el, real) => { if (!real) { P.ac(); gp(m, .6, .28); } onNote(m, real); }); kb.classList.add("tall");
+  sc.appendChild(realKeysSwitch(sc, kb, kb.onKey, undefined, kb.low + 1)); sc.appendChild(kb); sc.appendChild(say);
 };
 
 SCENES.lesson1end = sc => {
