@@ -1,4 +1,4 @@
-const APPV = "20261211m";
+const APPV = "20261211n";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -16,13 +16,16 @@ const APPV = "20261211m";
 const ART = "../parts/art/";
 const $ = id => document.getElementById(id);
 const view = $("view");
-const KEY = "miso-piano-v1";
+/* ことばごとに しんどを わける（英語・スペイン語は べつの きろく） */
+const KEY = LANG === "ja" ? "miso-piano-v1" : "miso-piano-v1-" + LANG;
 let S = { name: "", age: 0, likes: "", play: "", coins: 0, scene: "home" };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const P = window.MisoPiano;
+/* せいかいの 音：「パラララ・ラン」と のぼって、さいごに キラッと 和音（日本語・英語・スペイン語 ぜんぶ おなじ） */
+P.pinpon = () => { [79, 84, 88, 91].forEach((m, i) => P.play(m, i * 0.075, 0.14, 0.3)); P.chord([84, 88, 91, 96], 0.32, 0.9, 0.24); };
 
 /* ---------- coins & effects ---------- */
 function showCoins() { $("coinN").textContent = S.coins; }

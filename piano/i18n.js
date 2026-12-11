@@ -28,7 +28,14 @@
     el.innerHTML = prefix + lead + v; el.dataset.i18n = LANG; el.dataset.i18nSrc = el.innerHTML;
   };
   let pend = false;
-  const run = () => { pend = false; document.querySelectorAll(SEL).forEach(tr); document.querySelectorAll("input[placeholder]").forEach(i => { const v = MAP[norm(i.placeholder)]; if (v) i.placeholder = v; }); addSwitch(); };
+  /* 文字の かたまり ごとにも ほんやく（ボタンの なかの 小さい 文字や「おうちのひとへ」など） */
+  const trText = () => {
+    if (LI < 0) return;
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; const list = [];
+    while ((n = w.nextNode())) { const t = n.nodeValue; if (!/[\u3040-\u30ff\u4e00-\u9fff]/.test(t)) continue; const e = n.parentElement; if (!e || e.closest("script,style,.lang-sw")) continue; list.push(n); }
+    list.forEach(n => { const t = n.nodeValue, v = MAP[norm(t)]; if (!v) return; const lead = (t.match(/^\s*/)[0]) + (/^\s*▶/.test(t) ? "▶ " : ""), tail = t.match(/\s*$/)[0]; n.nodeValue = lead + v + tail; });
+  };
+  const run = () => { pend = false; document.querySelectorAll(SEL).forEach(tr); trText(); document.querySelectorAll("input[placeholder]").forEach(i => { const v = MAP[norm(i.placeholder)]; if (v) i.placeholder = v; }); addSwitch(); };
   const sched = () => { if (!pend) { pend = true; requestAnimationFrame(run); } };
   /* ホームに ことばの きりかえ */
   function addSwitch() {
