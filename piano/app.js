@@ -1,4 +1,4 @@
-const APPV = "20261211t";
+const APPV = "20261211u";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -291,15 +291,15 @@ SCENES.introGP = sc => {
   let t = null;
   const prev = cleanup; cleanup = () => { clearInterval(t); if (prev) prev(); };
   tapSteps(sc, [
-    { html: `<img class="hand-img" src="${ART}hand_gu.webp" alt="">`, say: "グー、できるかな？", guide: "お子さまと いっしょに、手で グーを つくってください（画面は さわりません）。" },
+    { html: `<img class="hand-img" src="${ART}hands_gu.webp" alt="">`, say: "グー、できるかな？", guide: "お子さまと いっしょに、手で グーを つくってください（画面は さわりません）。" },
     { html: `<img class="hand-img" src="${ART}hands_pa.webp" alt="">`, say: "パー、できるかな？", guide: "いっしょに、手を パーに ひらいてください。" },
-    { html: `<img class="hand-img" id="gp" src="${ART}hand_gu.webp" alt="">`, say: "グー、パー、グー、パー！", guide: "絵に あわせて、グー・パーを いっしょに くりかえしてください。",
-      onShow: box => { let k = 0; clearInterval(t); t = setInterval(() => { const h = box.querySelector("#gp"); if (!h) return clearInterval(t); h.src = ART + (++k % 2 ? "hands_pa.webp" : "hand_gu.webp"); if (k >= 7) clearInterval(t); }, 650); } }
+    { html: `<img class="hand-img" id="gp" src="${ART}hands_gu.webp" alt="">`, say: "グー、パー、グー、パー！", guide: "絵に あわせて、グー・パーを いっしょに くりかえしてください。",
+      onShow: box => { let k = 0; clearInterval(t); t = setInterval(() => { const h = box.querySelector("#gp"); if (!h) return clearInterval(t); h.src = ART + (++k % 2 ? "hands_pa.webp" : "hands_gu.webp"); if (k >= 7) clearInterval(t); }, 650); } }
   ], "introLR");
 };
 SCENES.introLR = sc => {
   /* みぎて・ひだりては ことば でなく、ことりさん（たかい・みぎ）と ぞうさん（ひくい・ひだり）の めじるしで */
-  const two = on => `<div class="lr"><img class="${on === "L" ? "up" : ""}" src="${ART}elephant_m.webp" alt=""><img class="${on === "R" ? "up" : ""}" src="${ART}bird_m.webp" alt=""></div>`;
+  const two = on => `<div class="lr"><img class="zou ${on === "L" ? "up" : ""}" src="${ART}elephant_m.webp" alt=""><img class="tori ${on === "R" ? "up" : ""}" src="${ART}bird_m.webp" alt=""></div>`;
   tapSteps(sc, [
     { html: two("R"), say: "こっちは、ことりさんの おてて。", guide: "お子さまの みぎてを さわって「ことりさんの おてて」と 教えてあげてください。", onShow: () => P.play(84, 0, .6, .2) },
     { html: two("L"), say: "こっちは、ぞうさんの おてて。", guide: "ひだりてを さわって「ぞうさんの おてて」と 教えてあげてください。", onShow: () => P.play(36, 0, .8, .25) },
