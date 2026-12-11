@@ -1,4 +1,4 @@
-const APPV = "20261211w";
+const APPV = "20261211x";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -184,7 +184,10 @@ let cleanup = null;
 let lastTap = 0;
 document.addEventListener("pointerdown", () => { lastTap = Date.now(); }, true);
 const voiceBusy = () => (vAudio && !vAudio.paused && !vAudio.ended) || (window.speechSynthesis && speechSynthesis.speaking);
-function stopVoice() { try { if (vAudio) { vAudio.pause(); vAudio = null; } if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } }
+function stopVoice() { try { if (vAudio) { const a = vAudio; vAudio = null; a.pause(); a.dispatchEvent(new Event("stopped")); } if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } }
+/* ボタンを おしたら、いま ながれている ナレーションを とめる（「はじめる」「つぎへ」なども）。
+   リズムの「タン・タ・ター」や 音楽は とめない（それは ばめんの 中の 音楽だから） */
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button, .btn"); if (b && !b.closest(".lang-sw")) stopVoice(); }, true);
 let goWait = 0;
 function go(name, back) {
   clearTimeout(goWait);
@@ -436,7 +439,7 @@ function playVoice(id) {
   if (window.MisoListen) MisoListen.mute(4000);
   a.play().catch(() => { pendingSound = () => a.play().catch(() => { }); }); return true;
 }
-const playVoiceThen = async (id, maxMs = 7000) => { if (nameBusy) await nameBusy; return await new Promise(ok => { if (!playVoice(id)) return ok(false); const a = vAudio, t = sT(() => ok(true), maxMs); a.addEventListener("ended", () => { clearTimeout(t); ok(true); }, { once: true }); a.addEventListener("error", () => { clearTimeout(t); ok(false); }, { once: true }); }); };
+const playVoiceThen = async (id, maxMs = 7000) => { if (nameBusy) await nameBusy; return await new Promise(ok => { if (!playVoice(id)) return ok(false); const a = vAudio, t = sT(() => ok(true), maxMs); a.addEventListener("stopped", () => { clearTimeout(t); ok(true); }, { once: true }); a.addEventListener("ended", () => { clearTimeout(t); ok(true); }, { once: true }); a.addEventListener("error", () => { clearTimeout(t); ok(false); }, { once: true }); }); };
 const voice = (t, force) => { if (!force && window.MisoListen && MisoListen.running) return false; const n = vnorm(t), id = VOICE_BY_TEXT[n]; if (!id) return false; const now = Date.now(); if (n === vLast && now - vLastAt < 1500) return true; vLast = n; vLastAt = now; return playVoice(id); };
 const speak = t => { if (voice(t, true)) return; try { if (LANG !== "ja" || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g, "")); u.lang = "ja-JP"; u.rate = 0.9; u.pitch = 1.3; speechSynthesis.speak(u); if (!navigator.userActivation || !navigator.userActivation.hasBeenActive) pendingSound = () => { speechSynthesis.cancel(); speechSynthesis.speak(u); }; } catch (e) { } };
 const SK_TAG = `<span class="lesson-tag">チャプター1 ・ レッスン1</span>`;
