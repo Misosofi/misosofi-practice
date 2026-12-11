@@ -1,4 +1,4 @@
-const APPV = "20261211s";
+const APPV = "20261211t";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -54,7 +54,7 @@ const heroN = (html, cls) => { if (S.name) setTimeout(() => { playName(); }, 200
 
 
 /* ---------- 子どもの なまえ（よびかた つき）と、おうちのひとが 録音した「なまえの こえ」 ---------- */
-const nm = () => (S.name || "") + (S.suffix || "");
+const nm = () => (S.name || "") + (LANG === "ja" ? (S.suffix || "") : "");   /* ちゃん・くんは 日本語だけ */
 let nameBlob = null, nameBusy = null;
 const nameDB = () => new Promise(ok => { try { const r = indexedDB.open("miso-piano-name", 1); r.onupgradeneeded = () => r.result.createObjectStore("k"); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } });
 async function nameLoad() { const db = await nameDB(); if (!db) return; await new Promise(ok => { const q = db.transaction("k").objectStore("k").get("name"); q.onsuccess = () => { nameBlob = q.result || null; ok(); }; q.onerror = ok; }); }
@@ -314,6 +314,7 @@ SCENES.intro1 = sc => {
      <p class="small">おうちのひとが いれてあげてね</p><div class="grow"></div>`;
   const b = next(sc, "つぎへ", "intro2"); const nmEl = sc.querySelector("#nm");
   if (S.suffix === undefined) S.suffix = "ちゃん";
+  if (LANG !== "ja") { const sf = sc.querySelector(".sfx"); if (sf) sf.remove(); }
   sc.querySelectorAll(".sfx .btn").forEach(x => x.onclick = () => { S.suffix = x.dataset.x; save(); sc.querySelectorAll(".sfx .btn").forEach(y => y.classList.toggle("on", y === x)); });
   const upd = () => { b.disabled = !nmEl.value.trim(); }; nmEl.oninput = upd; upd();
   b.addEventListener("click", () => { S.name = nmEl.value.trim(); save(); }, true);
