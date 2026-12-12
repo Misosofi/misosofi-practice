@@ -133,7 +133,8 @@ const SCRIPT = [
  ["I","リズムの こえ（1つずつ、みじかく はっきり）",[
   "タン",
   "タ",
-  "たーあー"]],
+  "たーあー",
+  "うん|しぶきゅうふ：「うん」と いって 手を ひらく"]],
  ["K","はじめまして（りんご・グーパー・ことりさん ぞうさん）",[
   "りんごが ふたつ。",
   "りんごが みっつ。",
@@ -144,7 +145,41 @@ const SCRIPT = [
   "こっちは、ことりさんの おてて。",
   "こっちは、ぞうさんの おてて。",
   "ことりさんの おてて、あげてね！",
-  "ぞうさんの おてて、あげてね！"]]
+  "ぞうさんの おてて、あげてね！"]],
+ ["M","チャプター3（みみで リズム・おんぷ・くろド／おへその ド）",[
+  "M1=くりーとの まねっこ だよ。よーく きいて、おなじ リズムで ふたつの くろい けんばんを ひいてね。「タン タン タタ タン」！",
+  "M2=こんどは ひだりて だよ。よーく きいて、まねっこ してね。",
+  "M3=みみで きいて、リズムを まねっこ できたね！すごい！",
+  "M5=おんぷを しょうかい するね！えを タップすると、おとが きこえるよ。",
+  "M6=おとを きいて、おなじ おんぷを タップしてね！",
+  "M11=おんぷ、ばっちり！",
+  "M12=タン・タタ・ター・うん、おぼえたね！よく がんばりました！",
+  "M13=ふたつの くろい けんばんを みてね。たかい ところ、ひくい ところ… そして、まんなか！",
+  "M14=ひくい ふたつ",
+  "M15=たかい ふたつ",
+  "M16=まんなかの ふたつ！",
+  "M17=まんなかの ふたつを タップしてね",
+  "M18=まんなか！",
+  "M19=もういっかい、まんなかの ふたつ！",
+  "M20=それは たかい ほう。まんなかは どこかな？",
+  "M21=それは ひくい ほう。まんなかは どこかな？",
+  "M22=ふたつの くろい けんばんの ひだりの しろい けんばんが「ド」だよ。「くろ、くろ、ド！」",
+  "M23=くろ",
+  "M24=ド！",
+  "M25=「ド」を ひいてみよう！",
+  "M26=ド！ じょうず！",
+  "M27=くろ ふたつの ひだりの しろを さがしてね",
+  "M28=いろんな たかさの「くろド」を ひいてみよう！たかい ド、ひくい ド…",
+  "M29=それは ド じゃないよ。くろ ふたつの ひだり！",
+  "M30=ひくい ド！",
+  "M31=たかい ド！",
+  "M32=まんなかの ド！",
+  "M33=まんなかの「くろド」は、おへその ド だよ。あなたの おへそは どこ？おへそと この ドが、なかよく となりに すわってね。",
+  "M34=おへその ド！ ばっちり！",
+  "M35=それは たかい ド。おへその ドは まんなか！",
+  "M36=それは ひくい ド。おへその ドは まんなか！",
+  "M37=おへその ドを さがしてね",
+  "M38=くろ くろ ド！ おへその ド も みつけたね！つぎは この ドから ひいて いこうね！"]]
 ];
 
 /* ---- このスマホの中に保存（IndexedDB） ---- */
@@ -155,10 +190,12 @@ const dbAll = () => new Promise(ok => { if (!db) return ok({}); const out = {}, 
 const clips = {};   // id → Blob
 
 const list = document.getElementById("list"); const rows = {}; let total = 0;
-SCRIPT.forEach(([g, title, lines]) => {
+const ONLY = new URLSearchParams(location.search).get("g");   /* ?g=M で その グループだけ */
+SCRIPT.filter(([g]) => !ONLY || ONLY.split(",").includes(g)).forEach(([g, title, lines]) => {
   const h = document.createElement("h2"); h.textContent = `録音${g}：${title}`; list.appendChild(h);
   lines.forEach((raw, i) => {
-    const [text, note] = raw.split("|"), id = g + (i + 1); total++;
+    const mm = raw.match(/^([A-Z]+\d+[a-z]?)=/), body = mm ? raw.slice(mm[0].length) : raw;   /* 「M13=…」なら その ばんごう */
+    const [text, note] = body.split("|"), id = mm ? mm[1] : g + (i + 1); total++;
     const d = document.createElement("div"); d.className = "line"; d.id = "L" + id;
     d.innerHTML = `<div class="id">${id}</div><div class="txt"></div>${note ? `<div class="note">（${note}）</div>` : ""}
       <div class="btns"><button class="r" type="button">● 録音</button><button class="p" type="button" disabled>▶ 聞く</button><span class="ok"></span></div>`;

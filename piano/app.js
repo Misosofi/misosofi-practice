@@ -1,4 +1,4 @@
-const APPV = "20261212a";
+const APPV = "20261212b";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -427,6 +427,7 @@ const VOICE_HAVE = new Set(["A1", "A2", "A3", "A4", "A5", "A6", "B1", "B10", "B1
 /* アツコさんの声：文が台本と同じなら録音を流す。録音がない文は、speak は機械の声、voice は何も言わない。
    声を流している間は、マイクが声を拾わないように止める。 */
 const vnorm = t => String(t).split(nm() || "\u0000").join("").split(S.name || "\u0000").join("").replace(/<[^>]+>/g, "").replace(/[\s、。！？!?「」『』（）()…・〜~ー,.]/g, "");
+Object.assign(VOICE_TEXT, {"M1": "くりーとの まねっこ だよ。<br>よーく きいて、おなじ リズムで ふたつの くろい けんばんを ひいてね。<br>「タン タン タタ タン」！", "M2": "こんどは ひだりて だよ。<br>よーく きいて、まねっこ してね。", "M3": "みみで きいて、リズムを まねっこ できたね！<br>すごい！", "M5": "おんぷを しょうかい するね！<br>えを タップすると、おとが きこえるよ。", "M6": "おとを きいて、おなじ おんぷを タップしてね！", "M11": "おんぷ、ばっちり！", "M12": "タン・タタ・ター・うん、おぼえたね！<br>よく がんばりました！", "M13": "ふたつの くろい けんばんを みてね。<br>たかい ところ、ひくい ところ… そして、まんなか！", "M14": "ひくい ふたつ", "M15": "たかい ふたつ", "M16": "まんなかの ふたつ！", "M17": "まんなかの ふたつを タップしてね", "M18": "まんなか！", "M19": "もういっかい、まんなかの ふたつ！", "M20": "それは たかい ほう。まんなかは どこかな？", "M21": "それは ひくい ほう。まんなかは どこかな？", "M22": "ふたつの くろい けんばんの ひだりの しろい けんばんが「ド」だよ。<br>「くろ、くろ、ド！」", "M23": "くろ", "M24": "ド！", "M25": "「ド」を ひいてみよう！", "M26": "ド！ じょうず！", "M27": "くろ ふたつの ひだりの しろを さがしてね", "M28": "いろんな たかさの「くろド」を ひいてみよう！<br>たかい ド、ひくい ド…", "M29": "それは ド じゃないよ。くろ ふたつの ひだり！", "M30": "ひくい ド！", "M31": "たかい ド！", "M32": "まんなかの ド！", "M33": "まんなかの「くろド」は、おへその ド だよ。<br>あなたの おへそは どこ？<br>おへそと この ドが、なかよく となりに すわってね。", "M34": "おへその ド！ ばっちり！", "M35": "それは たかい ド。おへその ドは まんなか！", "M36": "それは ひくい ド。おへその ドは まんなか！", "M37": "おへその ドを さがしてね", "M38": "くろ くろ ド！ おへその ド も みつけたね！<br>つぎは この ドから ひいて いこうね！"});   /* チャプター3（日本語は アツコさんの 録音まち） */
 const VOICE_BY_TEXT = {}; for (const id in VOICE_TEXT) VOICE_BY_TEXT[vnorm(VOICE_TEXT[id])] = id;
 let vAudio = null, vLast = "", vLastAt = 0, pendingSound = null;
 /* リンクから ひらいた ときなど、まだ 画面に さわっていないと iPhone は 音を 止める → さいしょに さわった ときに 流す */
@@ -435,8 +436,8 @@ document.addEventListener("pointerdown", () => { if (pendingSound) { const f = p
 const VOICE_SHARED = /^I[123]s?$/;
 const VOICE_URL = id => (LANG !== "ja" && !VOICE_SHARED.test(id) ? `voice/${LANG}/` : "voice/") + id + ".mp3?v=" + APPV;
 function playVoice(id) {
-  if (!VOICE_HAVE.has(id)) return false;
-  if (LANG !== "ja" && !VOICE_SHARED.test(id) && !VOICE_HAVE_L.has(id)) return false;
+  if (LANG === "ja" || VOICE_SHARED.test(id)) { if (!VOICE_HAVE.has(id)) return false; }
+  else if (!VOICE_HAVE_L.has(id)) return false;
   /* まえの セリフが まだ とちゅう（タップされて いない）なら、おわってから ながす */
   if (vAudio && !vAudio.paused && !vAudio.ended && Date.now() - lastTap > 600 && !nameBusy) { const cur = vAudio; cur.addEventListener("ended", () => { if (vAudio === cur) playVoice(id); }, { once: true }); return true; }
   if (nameBusy) { vLast = vnorm(VOICE_TEXT[id] || ""); vLastAt = Date.now(); nameBusy.then(() => playVoice(id)); return true; }
@@ -1397,11 +1398,27 @@ SCENES.e3end = sc => {
 };
 
 /* --- 3-2 おんぷ --- */
-const THEORY_VIDEO = "";   /* アツコさんの 楽典アニメ（おんぷ）の リンクを ここに 入れる */
-const NOTE_INFO = { tan: ["タン", "4ぶおんぷ"], tata: ["タタ", "8ぶおんぷ"], taa: ["ター", "2ぶおんぷ"], un: ["うん", "4ぶきゅうふ"] };
+const NOTE_INFO = { tan: ["タン", "しぶおんぷ"], tata: ["タタ", "はちぶおんぷ"], taa: ["ター", "にぶおんぷ"], un: ["うん", "しぶきゅうふ"] };
+/* アツコさんの キャラクターガイド（プレブック）の どうが：しぶおんぷさん・にぶおんぷさん・しぶきゅうふさん・おしゃべり */
+const NOTE_VIDEOS = { ja: [["しぶおんぷさん", "hxX8Owq6mBc"], ["にぶおんぷさん", "-ElFyRrd5ao"], ["しぶきゅうふさん", "NGOL-ydC0oU"], ["おんぷさんと きゅうふさんの おしゃべり", "tDqHLheKh5Y"]],
+  en: [["Mr. Quarter Note", "xMpzZEUz81s"], ["Mrs. Half Note", "B3YbCemp6cc"], ["Mr. Quarter Rest", "-b2RIGGSLHs"], ["The chats of Notes and Rest", "2SK5y-aj0_0"]],
+  es: [["El Señor Negra", "A_tYfaSecq8"], ["La Señora Blanca", "mDISu1kGLhk"], ["El Señor Silencio", "RHjH5aAePWI"], ["El Señor Negra y la Señora Blanca", "nYcEhuJdNGI"]] };
+function videoSheet(id) {
+  const w = document.createElement("div"); w.className = "vsheet";
+  w.innerHTML = `<div class="vbox"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe><button type="button" class="btn">とじる</button></div>`;
+  stopVoice(); w.querySelector(".btn").onclick = () => w.remove(); w.onclick = e => { if (e.target === w) w.remove(); };
+  document.body.appendChild(w); const p0 = cleanup; cleanup = () => { w.remove(); if (p0) p0(); };
+}
+/* おんぷの おと：メトロノーム（4はく）に あわせて 1しょうせつ。タン＝1はくに 1かい、タタ＝1はくに 2かい、ター＝2はく、うん＝こえだけ（てを ひらく） */
 function noteSound(k) {
-  const c = P.ac(); if (!c) return; const t = c.currentTime + .05;
-  if (k === "tan") playVAt("I1", t); else if (k === "tata") { playVAt("I2", t); playVAt("I2", t + R4_BEAT * .5); } else if (k === "taa") playVAt("I3s", t, 0, R4_BEAT * 2.1);
+  const c = P.ac(); if (!c) return 0; const B = R4_BEAT, t0 = c.currentTime + .15;
+  for (let i = 0; i < 4; i++) { const t = t0 + i * B, o = c.createOscillator(), g = c.createGain(); o.type = "triangle"; o.frequency.value = i ? 990 : 1320;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(i ? .22 : .3, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .06); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .08); }
+  if (k === "tan") for (let i = 0; i < 4; i++) playVAt("I1", t0 + i * B - .03, 0, B * .85);
+  else if (k === "tata") for (let i = 0; i < 8; i++) playVAt("I2", t0 + i * B / 2 - .03, 0, B * .45);
+  else if (k === "taa") for (let i = 0; i < 2; i++) playVAt("I3s", t0 + i * 2 * B - .03, 0, B * 1.9);
+  else if (k === "un") for (let i = 0; i < 4; i++) playVAt("I4", t0 + i * B - .03, 0, B * .85);
+  return (t0 - c.currentTime + 4 * B) * 1000;
 }
 const noteCard = (k, big) => `<button type="button" class="ncard" data-k="${k}">${noteSvg(k, big ? 70 : 56)}<b>${NOTE_INFO[k][0]}</b><small>${NOTE_INFO[k][1]}</small></button>`;
 SCENES.n3a = sc => {
@@ -1409,13 +1426,14 @@ SCENES.n3a = sc => {
   sc.innerHTML = C3_TAG(2) + hero("おんぷを しょうかい するね！<br>えを タップすると、おとが きこえるよ。") +
     `<div class="ncards">${["tan", "tata", "taa", "un"].map(k => noteCard(k, true)).join("")}</div>` +
     `<div class="say" id="nsay">&nbsp;</div>` +
-    (THEORY_VIDEO ? `<a class="btn light" href="${THEORY_VIDEO}" target="_blank" rel="noopener">▶ どうがで みる</a>` : "") +
-    `<div class="iguide"><b>おうちのひとへ</b>タン は 4ぶおんぷ、タタ は 8ぶおんぷ、ター は 2ぶおんぷ、うん は 4ぶきゅうふ（おとを ださずに おやすみ）です。なまえは おぼえなくて だいじょうぶ。「これが タン だよ」と いっしょに ゆびさして ください。</div>`;
+    `<div class="vlist"><div class="small">▶ どうがで みる</div>${(NOTE_VIDEOS[LANG] || NOTE_VIDEOS.ja).map(([t, id]) => `<button type="button" class="btn light vbtn" data-v="${id}">▶ ${t}</button>`).join("")}</div>` +
+    `<div class="iguide"><b>おうちのひとへ</b>タン は しぶおんぷ、タタ は はちぶおんぷ、ター は にぶおんぷ、うん は しぶきゅうふ（おとを ださずに おやすみ）です。なまえは おぼえなくて だいじょうぶ。「これが タン だよ」と いっしょに ゆびさして ください。</div>`;
   const say = sc.querySelector("#nsay");
-  Promise.all(["I1", "I2", "I3s"].map(loadV));
+  sc.querySelectorAll(".vbtn").forEach(b => b.onclick = () => videoSheet(b.dataset.v));
+  Promise.all(["I1", "I2", "I3s", "I4"].map(loadV));
   sc.querySelectorAll(".ncard").forEach(b => b.onclick = () => { P.ac(); const k = b.dataset.k; noteSound(k);
     sc.querySelectorAll(".ncard").forEach(x => x.classList.toggle("on", x === b));
-    say.className = "say"; say.textContent = k === "un" ? "うん は おやすみ。おとを ださないよ" : `これが ${NOTE_INFO[k][0]} だよ`; });
+    say.className = "say"; say.textContent = k === "un" ? "うん は おやすみ。「うん」と いって てを ひらこう" : `これが ${NOTE_INFO[k][0]} だよ`; });
   next(sc, "クイズへ", "n3q");
 };
 SCENES.n3q = sc => {
@@ -1437,7 +1455,7 @@ SCENES.n3q = sc => {
     sT(() => noteSound(ans), 500);
   };
   again.onclick = () => { P.ac(); if (ans) noteSound(ans); };
-  (async () => { await Promise.all(["I1", "I2", "I3s"].map(loadV)); await untilQuiet(8000); await wait(300); if (S.scene === "n3q") ask(); })();
+  (async () => { await Promise.all(["I1", "I2", "I3s", "I4"].map(loadV)); await untilQuiet(8000); await wait(300); if (S.scene === "n3q") ask(); })();
 };
 SCENES.n3end = sc => {
   sc.innerHTML = C3_TAG(2) + heroN("タン・タタ・ター・うん、おぼえたね！<br>よく がんばりました！", "dance");
@@ -1445,9 +1463,14 @@ SCENES.n3end = sc => {
 };
 
 /* --- 3-3 くろド・おへその ド --- */
-const D3_LOW = 48;   /* C3〜C6 の けんばん（まんなかの オクターブに おへその ド＝C4） */
+const D3_LOW = 48;   /* C3〜E5：しろけん 17こ の まんなかが D4 → まんなかの ふたつの くろが 画面の まんなかに くる */
 const lightKeys = (kb, keys, ms = 900, cls = "demo") => keys.forEach(k => { const e = kb.els[k]; if (!e) return; e.classList.add(cls); sT(() => e.classList.remove(cls), ms); });
-function d3kb(sc, onKey, hitKey) { const kb = keyboard(D3_LOW, 3, onKey, 1); kb.classList.add("tall"); sc.appendChild(realKeysSwitch(sc, kb, kb.onKey, undefined, hitKey)); sc.appendChild(kb); return kb; }
+function d3kb(sc, onKey, hitKey, wide) {
+  const kb = keyboard(D3_LOW, 2, onKey, 3); kb.classList.add("tall"); sc.appendChild(realKeysSwitch(sc, kb, kb.onKey, undefined, hitKey)); sc.appendChild(kb);
+  /* wide：けんばんを おおきく（よこに スクロール できる）。さいしょは まんなか（D4）が 画面の まんなか */
+  if (wide) { kb.classList.add("wide"); const center = () => { kb.scrollLeft = (kb.scrollWidth - kb.clientWidth) / 2; }; requestAnimationFrame(center); sT(center, 200); }
+  return kb;
+}
 const where = m => m < 60 ? "ひくい" : m >= 72 ? "たかい" : "まんなかの";
 SCENES.d3a = sc => {
   missReset("d3");
@@ -1458,14 +1481,14 @@ SCENES.d3a = sc => {
     if (!real) gp(m, .5, .25); if (phase !== "you") return;
     if (!isBlack(m)) { say.className = "say ng"; say.textContent = "それは しろい けんばんだよ"; return; }
     const g = groupOf(m); if (g.n === 3) { say.className = "say ng"; say.textContent = "それは みっつの グループだよ"; return; }
-    if (m === 61 || m === 63) { hits++; lightKeys(kb, [61, 63], 700, "glow2"); cheer(say, "まんなか！"); if (hits >= 2) { phase = "end"; P.pinpon(); earn(1, kb); sT(() => go("d3b"), 1500); } else sT(() => { say.className = "say"; say.textContent = "もういっかい、まんなかの ふたつ！"; }, 900); }
+    if (m === 61 || m === 63) { hits++; lightKeys(kb, [61, 63], 700, "glow2"); cheer(say, "まんなか！"); if (hits >= 2) { phase = "end"; P.pinpon(); earn(1, kb); sT(() => go("d3b"), 1500); } else sT(() => { say.className = "say"; (say.textContent = "もういっかい、まんなかの ふたつ！", voice("もういっかい、まんなかの ふたつ！")); }, 900); }
     else { say.className = "say ng"; say.textContent = m > 63 ? "それは たかい ほう。まんなかは どこかな？" : "それは ひくい ほう。まんなかは どこかな？"; }
   }, 61);
   sc.appendChild(say);
   const demo = [[[49, 51], "ひくい ふたつ"], [[73, 75], "たかい ふたつ"], [[61, 63], "まんなかの ふたつ！"]];
   (async () => { await untilQuiet(10000); await wait(400);
     for (const [keys, txt] of demo) { if (S.scene !== "d3a") return; lightKeys(kb, keys, 1300); P.chord(keys, 0, .9, .22); say.className = "say"; say.textContent = txt; await wait(1700); }
-    phase = "you"; say.textContent = "まんなかの ふたつを タップしてね"; })();
+    phase = "you"; (say.textContent = "まんなかの ふたつを タップしてね", voice("まんなかの ふたつを タップしてね")); })();
 };
 SCENES.d3b = sc => {
   sc.innerHTML = C3_TAG(3) + hero("ふたつの くろい けんばんの ひだりの しろい けんばんが「ド」だよ。<br>「くろ、くろ、ド！」");
@@ -1474,15 +1497,16 @@ SCENES.d3b = sc => {
   const kb = d3kb(sc, (m, el, real) => {
     if (!real) gp(m, .5, .25); if (phase !== "you") return;
     if (m % 12 === 0) { phase = "end"; lightKeys(kb, [m], 900, "glow2"); cheer(say, "ド！ じょうず！"); P.pinpon(); earn(1, kb); sT(() => go("d3c"), 1500); }
-    else { say.className = "say ng"; say.textContent = "くろ ふたつの ひだりの しろを さがしてね"; }
-  }, 60);
+    else { say.className = "say ng"; (say.textContent = "くろ ふたつの ひだりの しろを さがしてね", voice("くろ ふたつの ひだりの しろを さがしてね")); }
+  }, 60, true);
   sc.appendChild(say);
   (async () => { await untilQuiet(10000); await wait(400);
-    for (const c of [60, 48, 72]) { if (S.scene !== "d3b") return;
-      say.className = "say"; say.textContent = "くろ"; lightKeys(kb, [c + 1], 600); P.play(c + 1, 0, .4, .2); await wait(650);
-      say.textContent = "くろ"; lightKeys(kb, [c + 3], 600); P.play(c + 3, 0, .4, .2); await wait(650);
-      say.textContent = "ド！"; lightKeys(kb, [c], 1100); P.play(c, 0, .9, .3); await wait(1500); }
-    phase = "you"; say.textContent = "「ド」を ひいてみよう！"; })();
+    for (const c of [60, 60]) { if (S.scene !== "d3b") return;
+      /* みぎの くろ → ひだりの くろ → ひだりの くろの ねもとが ド */
+      say.className = "say"; (say.textContent = "くろ", playVoice("M23")); lightKeys(kb, [c + 3], 700); P.play(c + 3, 0, .4, .2); await wait(800);
+      (say.textContent = "くろ", playVoice("M23")); lightKeys(kb, [c + 1], 700); P.play(c + 1, 0, .4, .2); await wait(800);
+      (say.textContent = "ド！", playVoice("M24")); lightKeys(kb, [c], 1100); P.play(c, 0, .9, .3); await wait(1500); }
+    phase = "you"; (say.textContent = "「ド」を ひいてみよう！", voice("「ド」を ひいてみよう！")); })();
 };
 SCENES.d3c = sc => {
   sc.innerHTML = C3_TAG(3) + hero("いろんな たかさの「くろド」を ひいてみよう！<br>たかい ド、ひくい ド…");
@@ -1490,13 +1514,13 @@ SCENES.d3c = sc => {
   const NEED = Math.max(2, byAge([0, 0, 0], 2).length), got = new Set(); const dots = dotsEl(NEED);
   const kb = d3kb(sc, (m, el, real) => {
     if (!real) P.play(m, 0, .6, .26); if (got.size >= NEED) return;
-    if (m % 12 !== 0) { say.className = "say ng"; say.textContent = "それは ド じゃないよ。くろ ふたつの ひだり！"; return; }
+    if (m % 12 !== 0) { say.className = "say ng"; (say.textContent = "それは ド じゃないよ。くろ ふたつの ひだり！", voice("それは ド じゃないよ。くろ ふたつの ひだり！")); return; }
     lightKeys(kb, [m], 900, "glow2");
     const o = real ? "" : where(m) + " ";
     if (got.has(m)) { say.className = "say"; say.textContent = `${o}ド！ ほかの たかさの ドも ひいてみて`; return; }
     got.add(m); dots.children[got.size - 1].classList.add("on"); cheer(say, `${o}ド！`); earn(1, kb);
     if (got.size >= NEED) { P.pinpon(); sT(() => go("d3d"), 1500); }
-  }, 60);
+  }, 60, true);
   sc.appendChild(say); sc.appendChild(dots);
 };
 SCENES.d3d = sc => {
@@ -1507,12 +1531,12 @@ SCENES.d3d = sc => {
     if (!real) P.play(m, 0, .6, .26); if (done) return;
     if (m === 60 || (real && m % 12 === 0)) { done = true; lightKeys(kb, [60], 1200, "glow2"); cheer(say, "おへその ド！ ばっちり！"); P.pinpon(); earn(2, kb); sT(() => go("d3end"), 1800); }
     else if (m % 12 === 0) { say.className = "say ng"; say.textContent = m > 60 ? "それは たかい ド。おへその ドは まんなか！" : "それは ひくい ド。おへその ドは まんなか！"; }
-    else { say.className = "say ng"; say.textContent = "おへその ドを さがしてね"; }
-  }, 60);
+    else { say.className = "say ng"; (say.textContent = "おへその ドを さがしてね", voice("おへその ドを さがしてね")); }
+  }, 60, true);
   const mark = document.createElement("div"); mark.className = "heso"; mark.innerHTML = "<span>おへそ<br>↓</span>"; kb.before(mark);
   /* 矢印を まんなかの ド（C4）の まうえに */
   const placeHeso = () => { const e = kb.els[60], sp = mark.firstChild; if (!e || !sp) return; const r = e.getBoundingClientRect(), mr = mark.getBoundingClientRect(); sp.style.left = (r.left + r.width / 2 - mr.left) + "px"; };
-  requestAnimationFrame(placeHeso); sT(placeHeso, 300); window.addEventListener("resize", placeHeso); { const p0 = cleanup; cleanup = () => { window.removeEventListener("resize", placeHeso); if (p0) p0(); }; }
+  requestAnimationFrame(placeHeso); sT(placeHeso, 300); sT(placeHeso, 600); kb.addEventListener("scroll", placeHeso); window.addEventListener("resize", placeHeso); { const p0 = cleanup; cleanup = () => { window.removeEventListener("resize", placeHeso); if (p0) p0(); }; }
   sc.appendChild(say);
   sc.insertAdjacentHTML("beforeend", `<div class="iguide"><b>おうちのひとへ</b>ピアノの まえに すわるとき、おへそが まんなかの ド（おへその ド）の まえに くるように すわらせて ください。</div>`);
   const pulse = sI(() => { if (!done) lightKeys(kb, [60], 700); }, 1400);
