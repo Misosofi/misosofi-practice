@@ -323,3 +323,7 @@ body.quiet .scene .knocks{display:flex !important}
 .kbd-wrap.wide{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .kbd-wrap.wide::-webkit-scrollbar{display:none}
 .kbd-wrap.wide .kbd{width:165%}
+
+/* ねんれいより うえの レッスン */
+.lessonbtn.later{opacity:.55}
+.lessonbtn .agetag{display:block;font-size:12px;color:#a08868;margin-top:2px}

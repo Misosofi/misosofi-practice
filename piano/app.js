@@ -1,4 +1,4 @@
-const APPV = "20261212c";
+const APPV = "20261212d";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -111,9 +111,14 @@ const OLDER = () => (S.age || 0) >= 6;
 const few = (n, k) => OLDER() ? k : n;
 const SKIP_OLD = new Set(["sk1", "sk2", "sk3", "introW"]);
 function byAge(list, min = 3) {
-  /* どれを とばすかは アツコさんが きめる（2026-11-17）。きまるまでは ぜんぶ やる */
+  /* 2026-12-12 アツコさん：1さいは ぜんぶの かいすう（ゆるく）、2さいは はんぶん（1・3・5・7 ばんめ）、3さい いじょうは ぜんぶ */
+  if ((S.age || 0) === 2) { const h = list.filter((x, i) => i % 2 === 0); return h.length >= min ? h : list.slice(0, Math.min(min, list.length)); }
   return list;
 }
+/* 1さい：おうちのひとが いっしょに、しゅうに 1かいでも ゆるく。たたけなくても「タタ タン タン」と いえたら OK */
+const EASY = () => (S.age || 0) === 1;
+/* ねんれいで 出す レッスン：1さい＝チャプター1、2さい＝＋チャプター2、3さい＝＋3-1、4さい〜＝ぜんぶ */
+const LESSON_AGE = { sk: 1, w2: 1, l1: 2, l2: 2, g3: 2, r4: 2, e3: 3, n3: 4, d3: 4 };
 /* こえを 音の 時計で ぴったりの タイミングに ならす（一部分だけ も ならせる） */
 const VBUF = {};
 async function loadV(id) {
@@ -273,7 +278,9 @@ SCENES.home = sc => {
   LIST.forEach(([to, k, t, sub]) => {
     const d = S.done && S.done[k], b = next(sc, "", to, "light lessonbtn");
     b.addEventListener("click", () => { S.nav = []; }, true);
-    b.innerHTML = `<small style="display:block;font-size:13px">${sub}</small>${t}${d ? `<span class="donestar">${"★".repeat(d)}</span>` : ""}`; b.addEventListener("click", () => P.load()); });
+    b.innerHTML = `<small style="display:block;font-size:13px">${sub}</small>${t}${d ? `<span class="donestar">${"★".repeat(d)}</span>` : ""}`; b.addEventListener("click", () => P.load());
+    const need = LESSON_AGE[k] || 1; if (S.age && S.age < need) { b.classList.add("later"); b.insertAdjacentHTML("beforeend", `<span class="agetag">${need}さいから</span>`); } });
+  if (EASY()) sc.insertAdjacentHTML("beforeend", `<div class="iguide"><b>おうちのひとへ</b>1さいの あいだは、おうちのひとが いっしょに やって あげて ください。しゅうに 1かいでも、ゆるく で だいじょうぶ。たたけなくても「タタ タン タン」と なんとなく いえたら OK です。</div>`);
   const ag = document.createElement("div"); ag.className = "agerow"; ag.innerHTML = `<span class="small">ねんれい</span>` + [1, 2, 3, 4, 5, 6].map(a => `<button type="button" class="${(S.age || 0) === a || (a === 6 && S.age > 6) ? "on" : ""}" data-a="${a}">${a}${a === 6 ? "〜" : ""}</button>`).join("");
   ag.querySelectorAll("button").forEach(x => x.onclick = () => { S.age = +x.dataset.a; save(); ag.querySelectorAll("button").forEach(y => y.classList.toggle("on", y === x)); }); sc.appendChild(ag);
   const r = document.createElement("button"); r.className = "btn light"; r.style.fontSize = "15px"; r.style.minHeight = "44px"; r.textContent = "はじめから（なまえ・とし）"; r.onclick = () => go("intro1"); sc.appendChild(r);
@@ -859,7 +866,7 @@ SCENES.l2f = sc => {
   }
   function check() {
     phase = "check"; const t = taps; taps = [];
-    let ok = t.length === 3; if (ok) { const g1 = t[1] - t[0], g2 = t[2] - t[1]; ok = g1 > 120 && g2 > 120 && g1 < 900 && g2 < 900 && Math.max(g1, g2) / Math.min(g1, g2) < 1.9; }
+    let ok = t.length === 3 || (EASY() && t.length > 0); if (ok && t.length === 3) { const g1 = t[1] - t[0], g2 = t[2] - t[1]; ok = g1 > 120 && g2 > 120 && g1 < 900 && g2 < 900 && Math.max(g1, g2) / Math.min(g1, g2) < 1.9; }
     if (ok) {
       dots.children[round].classList.add("on"); round++; earn(1, door); P.pinpon();
       door.style.setProperty("--open", round / ROUNDS);
@@ -1347,7 +1354,7 @@ function rhythmCopy(sc, o) {
     } else if (k === 3) {
       T(() => {
         phase = "check"; const D = LIST[r];
-        if (rhythmOk(taps, D)) { say.className = "say ok"; say.textContent = "ぴったり！"; stopVoice(); if (window.MisoListen && MisoListen.running) MisoListen.mute(1500); playVoice("G10"); earn(1, dots); dots.children[r].classList.add("on"); tries = 0; r++; }
+        if (rhythmOk(taps, D) || EASY()) { say.className = "say ok"; say.textContent = "ぴったり！"; stopVoice(); if (window.MisoListen && MisoListen.running) MisoListen.mute(1500); playVoice("G10"); earn(1, dots); dots.children[r].classList.add("on"); tries = 0; r++; }
         else { missOne(); tries++; say.className = "say"; say.textContent = "もういちど きいてね"; stopVoice(); if (window.MisoListen && MisoListen.running) MisoListen.mute(2000); playVoice("G11");
           if (tries >= 3) { tries = 0; dots.children[r].classList.add("on"); r++; } }
       }, rel(t + B * .3));
