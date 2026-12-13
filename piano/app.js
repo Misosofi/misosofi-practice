@@ -1,4 +1,4 @@
-const APPV = "20261212d";
+const APPV = "20261213a";
 /* iPhone は「ズームしない」設定を むしするので、2かい つづけて たたいた ときの ズームと、ピンチの ズームを ここで とめる */
 (function () {
   let last = 0;
@@ -63,7 +63,7 @@ const KURI = ["kuriito_m.webp", "kuriito_m_flip.webp"];   /* みそそっフィ�
 const kuriPick = () => { let h = 0; for (const c of S.scene || "") h = (h * 31 + c.charCodeAt(0)) >>> 0; return KURI[h % KURI.length]; };
 const kuri = (cls = "") => `<img class="kuri ${cls}" src="${ART}${kuriPick()}" alt="くろねこのくりーと">`;
 const bubble = (html, who = "くりーと") => `<div class="bubble"><span class="who">${who}</span>${html}</div>`;
-const hero = (html, cls) => { if (html) sT(() => { if (!(window.MisoListen && MisoListen.running)) speak(html); }, 350); return `<div class="hero">${kuri(cls)}${bubble(html)}</div>`; };
+const hero = (html, cls) => { if (html) sT(() => speak(html), 350); return `<div class="hero">${kuri(cls)}${bubble(html)}</div>`; };
 /* なまえを よんでから 話す くりーと（レッスンの はじめ と おわり） */
 const heroN = (html, cls) => { if (S.name) sT(() => { playName(); }, 200); return hero(S.name ? `${esc(nm())}${html.startsWith("こんにちは") ? "、" : "！<br>"}${html}` : html, cls); };
 
@@ -87,7 +87,6 @@ function playName() {
 /* なまえを よんでから、その文を 言う（文字は「〇〇ちゃん、…」） */
 function cheer(el, text, cls = "say ok") {
   if (el) { el.className = cls; el.textContent = (S.name ? nm() + "、" : "") + text; }
-  if (window.MisoListen && MisoListen.running) return;
   playName().then(() => speak(text));
 }
 nameLoad();
@@ -120,11 +119,11 @@ const EASY = () => (S.age || 0) === 1;
 /* ねんれいで 出す レッスン：1さい＝チャプター1、2さい＝＋チャプター2、3さい＝＋3-1、4さい〜＝ぜんぶ */
 const LESSON_AGE = { sk: 1, w2: 1, l1: 2, l2: 2, g3: 2, r4: 2, e3: 3, n3: 4, d3: 4 };
 /* こえを 音の 時計で ぴったりの タイミングに ならす（一部分だけ も ならせる） */
-const VBUF = {};
+const VBUF = {}, VBUFP = {};
 async function loadV(id) {
-  if (VBUF[id] || !VOICE_HAVE.has(id)) return VBUF[id]; const c = P.ac(); if (!c) return;
-  try { const r = await fetch(VOICE_URL(id)); VBUF[id] = await c.decodeAudioData(await r.arrayBuffer()); } catch (e) { }
-  return VBUF[id];
+  if (VBUF[id] || !hasVoice(id)) return VBUF[id]; const c = P.ac(); if (!c) return;
+  if (!VBUFP[id]) VBUFP[id] = (async () => { try { const r = await fetch(VOICE_URL(id)); if (!r.ok) throw 0; const ab = await r.arrayBuffer(); VBUF[id] = await new Promise((ok, no) => P.ac().decodeAudioData(ab, ok, no)); } catch (e) { } delete VBUFP[id]; return VBUF[id]; })();
+  return VBUFP[id];
 }
 function playVAt(id, when, off = 0, dur) {
   const b = VBUF[id], c = P.ac(); if (!b || !c) return;
@@ -442,22 +441,49 @@ document.addEventListener("pointerdown", () => { if (pendingSound) { const f = p
 /* ことばごとの こえ：英語・スペイン語は voice/en, voice/es。リズムの「タン・タ・ター」は 日本語の まま */
 const VOICE_SHARED = /^I[123]s?$/;
 const VOICE_URL = id => (LANG !== "ja" && !VOICE_SHARED.test(id) ? `voice/${LANG}/` : "voice/") + id + ".mp3?v=" + APPV;
-function playVoice(id) {
-  if (LANG === "ja" || VOICE_SHARED.test(id)) { if (!VOICE_HAVE.has(id)) return false; }
-  else if (!VOICE_HAVE_L.has(id)) return false;
+const hasVoice = id => (LANG === "ja" || VOICE_SHARED.test(id)) ? VOICE_HAVE.has(id) : VOICE_HAVE_L.has(id);
+/* こえの「プレーヤー」：<audio> と おなじ つかいかた（paused・ended・pause()・"ended"）で、なかみは Web Audio。
+   iPhone は <audio> を タイマーから ならすと だまって とめて しまう → ピアノと おなじ しくみなら、いちど さわった あとは いつでも なる */
+function webVoice(id, muteMs) {
+  const a = new EventTarget(); a.paused = false; a.ended = false; a.duration = 0; let src = null, gone = false;
+  const fin = ev => { if (a.ended) return; a.ended = true; a.paused = true; a.dispatchEvent(new Event(ev)); };
+  a.pause = () => { gone = true; a.paused = true; try { if (src) src.stop(); } catch (e) { } };
+  a.play = () => Promise.resolve();
+  const start = b => {
+    if (gone) return; const c = P.ac(); if (!c) return fin("error");
+    src = c.createBufferSource(); src._voice = true; src.buffer = b; const g = c.createGain(); g.gain.value = (window.MisoListen && MisoListen.running) ? 1.6 : 1; src.connect(g); g.connect(c.destination);
+    src.onended = () => { if (!gone) fin("ended"); };
+    a.duration = b.duration; if (window.MisoListen) MisoListen.mute(muteMs != null ? muteMs : b.duration * 1000 + 300);
+    a.dispatchEvent(new Event("loadedmetadata")); src.start();
+  };
+  (async () => {
+    const b = await loadV(id); if (gone) return;
+    if (!b) return fin("error");
+    const c = P.ac();
+    /* まだ いちども 画面に さわっていない（音が ゆるされていない）ときは、さいしょに さわった ときに ながす */
+    if (c && c.state !== "running") { try { await Promise.race([c.resume(), wait(400)]); } catch (e) { } }
+    if (gone) return;
+    if (P.ac() && P.ac().state !== "running") { a.paused = true; pendingSound = () => { if (!gone && vAudio === a) { a.paused = false; start(b); } }; return; }
+    start(b);
+  })();
+  return a;
+}
+function playVoice(id, muteMs) {
+  if (!hasVoice(id)) return false;
   /* まえの セリフが まだ とちゅう（タップされて いない）なら、おわってから ながす */
-  if (vAudio && !vAudio.paused && !vAudio.ended && Date.now() - lastTap > 600 && !nameBusy) { const cur = vAudio; cur.addEventListener("ended", () => { if (vAudio === cur) playVoice(id); }, { once: true }); return true; }
-  if (nameBusy) { vLast = vnorm(VOICE_TEXT[id] || ""); vLastAt = Date.now(); nameBusy.then(() => playVoice(id)); return true; }
+  if (vAudio && !vAudio.paused && !vAudio.ended && Date.now() - lastTap > 600 && !nameBusy) { const cur = vAudio; cur.addEventListener("ended", () => { if (vAudio === cur) playVoice(id, muteMs); }, { once: true }); return true; }
+  if (nameBusy) { vLast = vnorm(VOICE_TEXT[id] || ""); vLastAt = Date.now(); nameBusy.then(() => playVoice(id, muteMs)); return true; }
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { }
   if (vAudio) { vAudio.pause(); vAudio = null; }
   vLast = vnorm(VOICE_TEXT[id] || ""); vLastAt = Date.now();
+  if (P.ac()) { vAudio = webVoice(id, muteMs); if (window.MisoListen) MisoListen.mute(muteMs != null ? muteMs : 1500); return true; }
   const a = new Audio(VOICE_URL(id)); vAudio = a;
   a.addEventListener("loadedmetadata", () => { if (window.MisoListen) MisoListen.mute((a.duration || 3) * 1000 + 300); });
   if (window.MisoListen) MisoListen.mute(4000);
   a.play().catch(() => { pendingSound = () => a.play().catch(() => { }); }); return true;
 }
 const playVoiceThen = async (id, maxMs = 7000) => { if (nameBusy) await nameBusy; return await new Promise(ok => { if (!playVoice(id)) return ok(false); const a = vAudio, t = sT(() => ok(true), maxMs); a.addEventListener("stopped", () => { clearTimeout(t); ok(true); }, { once: true }); a.addEventListener("ended", () => { clearTimeout(t); ok(true); }, { once: true }); a.addEventListener("error", () => { clearTimeout(t); ok(false); }, { once: true }); }); };
-const voice = (t, force) => { if (!force && window.MisoListen && MisoListen.running) return false; const n = vnorm(t), id = VOICE_BY_TEXT[n]; if (!id) return false; const now = Date.now(); if (n === vLast && now - vLastAt < 1500) return true; vLast = n; vLastAt = now; return playVoice(id); };
+const voice = (t, force) => { const n = vnorm(t), id = VOICE_BY_TEXT[n]; if (!id) return false; const now = Date.now(); if (n === vLast && now - vLastAt < 1500) return true; vLast = n; vLastAt = now; return playVoice(id); };
 const speak = t => { if (voice(t, true)) return; try { if (LANG !== "ja" || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g, "")); u.lang = "ja-JP"; u.rate = 0.9; u.pitch = 1.3; speechSynthesis.speak(u); if (!navigator.userActivation || !navigator.userActivation.hasBeenActive) pendingSound = () => { speechSynthesis.cancel(); speechSynthesis.speak(u); }; } catch (e) { } };
 const SK_TAG = `<span class="lesson-tag">チャプター1 ・ レッスン1</span>`;
 function dotsEl(n) { const d = document.createElement("div"); d.className = "dots"; d.innerHTML = "<i></i>".repeat(n); return d; }
@@ -933,14 +959,14 @@ SCENES.l3 = sc => {
   startBtn.onclick = () => {
     startBtn.hidden = true; playing = true; hits = 0; P.ac();
     const t0 = 0.3; accompaniment(t0);
-    if (!(window.MisoListen && MisoListen.running)) sT(() => playVoice("E2"), Math.max(0, (t0 - 0.15) * 1000));
+    sT(() => playVoice("E2"), Math.max(0, (t0 - 0.15) * 1000));
     for (let b = 0; b < song.lead; b++) timers.push(sT(() => { say.className = "say"; say.textContent = ["いち", "に", "さん", "はい！"][b] || ""; }, (t0 + b * beat) * 1000));
     song.cues.forEach(([cb, n, h], i) => {
       const at = (t0 + (song.lead + cb) * beat) * 1000;
       timers.push(sT(() => {
         clear(); const g = groupsIn(48, 2).filter(x => x.n === n); const pick = h === "L" ? g[0] : h === "R" ? g[g.length - 1] : null;
         (pick ? [pick] : g).forEach(x => x.keys.forEach(k => kb.els[k].classList.add(n === 2 ? "glow2" : "glow3")));
-        active = { n, done: false }; say.className = "say"; say.textContent = n === 2 ? "ふたつ！ たんたん" : "みっつ！ たんたん"; if (!(window.MisoListen && MisoListen.running)) playVoice(n === 2 ? "E3" : "E4");
+        active = { n, done: false }; say.className = "say"; say.textContent = n === 2 ? "ふたつ！ たんたん" : "みっつ！ たんたん"; playVoice(n === 2 ? "E3" : "E4", 350);
         hand.textContent = h === "R" ? "みぎて" : h === "L" ? "ひだりて" : "りょうて";
       }, at));
     });
@@ -964,7 +990,7 @@ const C2_TAG = `<span class="lesson-tag">チャプター1 ・ レッスン2</spa
 const G3_TAG = `<span class="lesson-tag">チャプター2 ・ レッスン3</span>`;
 const C2_BEAT = 60 / 100;
 /* 録音が あれば アツコさんの声、なければ 機械の声（マイクを つかっている ときは だまる） */
-const sv = t => { if (window.MisoListen && MisoListen.running) return; speak(t); };
+const sv = t => speak(t);
 
 SCENES.w2a = sc => {
   missReset("w2");
@@ -1091,7 +1117,7 @@ SCENES.g3 = sc => {
     stop = pad(PAD_BLACK); say.className = "say"; say.textContent = "♪";
     CUES.forEach((n, ci) => timers.push(sT(() => {
       clear(); active = { n, i: ci, done: false };
-      say.className = "say"; say.textContent = n === 2 ? "ふたつ！" : "みっつ！"; if (!(window.MisoListen && MisoListen.running)) playVoice(n === 2 ? "E3" : "E4");
+      say.className = "say"; say.textContent = n === 2 ? "ふたつ！" : "みっつ！"; playVoice(n === 2 ? "E3" : "E4", 350);
     }, 2000 + ci * GAP)));
     timers.push(sT(() => {
       active = null; clear(); if (stop) stop(); stop = null;

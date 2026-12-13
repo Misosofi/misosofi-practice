@@ -19,32 +19,53 @@
     return P.ctx;
   };
   /* それでも うごかないときは、タップの たびに あたらしく つくりなおす（よみこんだ おとは そのまま つかえる） */
+  /* 2026-12-13：つくりなおしは「マイクを つかっていない とき」「5びょうに 1かい まで」。
+     まえは タップの たびに つくりなおして、よみこみ とちゅうの ピアノの おとや マイクが こわれて「おとが でない」ことが あった */
+  let lastNew = 0;
   P.revive = function () {
     const c = P.ctx; if (!c || c.state === "running") return;
     c.resume().catch(() => { });
-    setTimeout(() => { if (P.ctx === c && c.state !== "running") { const AC = window.AudioContext || window.webkitAudioContext; try { c.close(); } catch (e) { } P.ctx = new AC(); P.ctx.resume().catch(() => { }); } }, 250);
+    setTimeout(() => {
+      if (P.ctx !== c || c.state === "running") return;
+      if (window.MisoListen && MisoListen.running) return;
+      if (Date.now() - lastNew < 5000) return;
+      lastNew = Date.now(); const AC = window.AudioContext || window.webkitAudioContext;
+      try { c.close(); } catch (e) { } P.ctx = new AC(); P.ctx.resume().catch(() => { });
+    }, 400);
   };
   ["pointerdown", "touchend", "click"].forEach(ev => document.addEventListener(ev, () => P.revive(), true));
   /* 先に読み込んでおく（最初のタップで呼ぶと遅れない） */
   P.load = function () {
     const c = P.ac(); if (!c) return Promise.resolve();
     if (P.loading) return P.loading;
-    P.loading = Promise.all(P.names.map(([n, m]) =>
+    /* よめなかった おとが あったら、すこし あとで もういちど よむ（まえは いちど しっぱい すると ずっと ならなかった） */
+    P.loading = Promise.all(P.names.filter(([n, m]) => !P.buf[m]).map(([n, m]) =>
       fetch(P.base + "piano/" + n + ".mp3").then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
-        .then(a => new Promise((ok, no) => c.decodeAudioData(a, ok, no))).then(b => { P.buf[m] = b; }).catch(() => { })));
+        .then(a => new Promise((ok, no) => (P.ac() || c).decodeAudioData(a, ok, no))).then(b => { P.buf[m] = b; }).catch(() => { })))
+      .then(() => { if (Object.keys(P.buf).length < P.names.length) setTimeout(() => { P.loading = null; }, 3000); });
     return P.loading;
   };
   P.ready = () => Object.keys(P.buf).length > 0;
   /* midi: 60 = まん中のド。when: 何秒後。dur: 長さ。vol: 0〜1 */
   P.play = function (midi, when = 0, dur = 1.1, vol = 0.35) {
     const c = P.ac(); if (!c) return; if (!P.loading) P.load();
-    const keys = Object.keys(P.buf).map(Number); if (!keys.length) return;
+    const keys = Object.keys(P.buf).map(Number);
+    /* ピアノの おとが まだ よめていない ときも、だまらない（やわらかい でんしおんで かわりに ならす） */
+    if (!keys.length) return P.soft(midi, when, dur, vol);
     let best = keys[0]; keys.forEach(k => { if (Math.abs(k - midi) < Math.abs(best - midi)) best = k; });
     const t0 = c.currentTime + when, src = c.createBufferSource(), g = c.createGain();
     src.buffer = P.buf[best]; src.playbackRate.value = Math.pow(2, (midi - best) / 12);
-    const v = Math.min(1, vol * 2.6), hold = Math.max(0.25, dur);
+    const v = Math.min(1, vol * 2.6 * P.boost()), hold = Math.max(0.25, dur);
     g.gain.setValueAtTime(v, t0); g.gain.setValueAtTime(v, t0 + hold); g.gain.exponentialRampToValueAtTime(0.0001, t0 + hold + 0.35);
     src.connect(g); g.connect(c.destination); src.start(t0); src.stop(t0 + hold + 0.4);
+  };
+  /* マイクで きいている あいだは iPhone の スピーカーの おとが ちいさく なるので、すこし おおきく */
+  P.boost = () => (window.MisoListen && MisoListen.running) ? 1.6 : 1;
+  P.soft = function (midi, when = 0, dur = 1, vol = .3) {
+    const c = P.ac(); if (!c) return; const t0 = c.currentTime + when, o = c.createOscillator(), g = c.createGain();
+    o.type = "triangle"; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+    const v = Math.min(.8, vol * 1.4 * P.boost()); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + .01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(.3, dur) + .3);
+    o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + Math.max(.3, dur) + .35);
   };
   /* いくつかの音を同時に（和音・グーで2つの黒鍵など） */
   P.chord = (list, when = 0, dur = 1.1, vol = 0.3) => list.forEach(m => P.play(m, when, dur, vol));

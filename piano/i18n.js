@@ -10,6 +10,7 @@
   window.I18N_T = t => { if (LI < 0) return t; const v = MAP[norm(t)]; return v || t; };
   const SEL = ".bubble, .say, button, .btn, .iguide, .small, .today, .cue span, .lesson-tag, .tag, .plate, .fill-word, .fill-tap, .cv-sub, .cv-title, .cv-badge, .cv-brand, .rmsg, .mic-state, .taps span, .pick span, label, h1, h2, h3, .chip, .who";
   const tr = el => {
+    if (LI < 0) return;   /* 日本語の ときは さわらない（「36 monedas」が でていた） */
     if (el.dataset.i18n === LANG && el.dataset.i18nSrc === el.innerHTML) return;
     /* 絵や ボタンなどを ふくむ ものは さわらない（なかの 文字だけ べつに ほんやく） */
     for (const c of el.querySelectorAll("*")) { const ok = c.tagName === "BR" || c.tagName === "B" || c.tagName === "SMALL" || (c.tagName === "SPAN" && c.classList.contains("who")); if (!ok) return; }
