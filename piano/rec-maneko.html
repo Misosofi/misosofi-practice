@@ -50,7 +50,7 @@ button{font:inherit;font-weight:900;border:0;border-radius:14px;min-height:48px;
 <body>
 <div class="wrap">
   <h1>🎙 まねっこリズムの声（1〜3歳）</h1>
-  <p class="lead">みそそっフィの会員アプリで、1〜3歳の子が「きいて、まねして、口で言う」リズムのお手本です。テンポは60（1秒に1拍）。「● 録音」を1回押すと、ピッ・ピッ・ピッ・ピッ と4つ鳴ります（大きな数字 1・2・3・4）。そのあと音は止まるので、ピンクの文字に合わせて言ってください。<b>休みのところは「うん」と言います</b>（英語・スペイン語の家族には、アプリが「rest」、スペイン語は「y（い）」に変えます）。「たーあー」は2拍のばします。終わると自動で止まります。<br>「▶ 聞く」で確かめて、やり直したいときはもう一度「● 録音」。全部できたら、いちばん下の「まとめて送る」→「コピー」で、Claude のチャット（🥁リズム）に貼りつけてね。</p>
+  <p class="lead">みそそっフィの会員アプリで、1〜3歳の子が「きいて、まねして、口で言う」リズムのお手本です。テンポは60（1秒に1拍）。「● 録音」を1回押すと、ピッ・ピッ・ピッ・ピッ と4つ鳴ります（大きな数字 1・2・3・4）。そのあと音は止まるので、ピンクの文字に合わせて言ってください。<b>休みのところは「うん」と言います</b>（英語の家族には「rest」、スペイン語の家族には「y（い）」にします。いちばん下で、この2つも1回ずつ録ってください）。「たーあー」は2拍のばします。終わると自動で止まります。<br>「▶ 聞く」で確かめて、やり直したいときはもう一度「● 録音」。全部できたら、いちばん下の「まとめて送る」→「コピー」で、Claude のチャット（🥁リズム）に貼りつけてね。</p>
   <div class="prog"><span id="cnt">0 / 0</span><div class="bar"><i id="bar"></i></div></div>
   <div id="list"></div>
 </div>
@@ -62,12 +62,14 @@ button{font:inherit;font-weight:900;border:0;border-radius:14px;min-height:48px;
 const BPM = 60;
 const LINES = [
  ["A", "たん と やすみ", ["qqqq", "qqqr", "qrqr", "qqrq", "rqqq", "qrrq", "qqrr", "qrqq"]],
- ["B", "たーあー も まぜて", ["hh", "qqh", "hqq", "qhq"]]
+ ["B", "たーあー も まぜて", ["hh", "qqh", "hqq", "qhq"]],
+ ["C", "英語・スペイン語の 休み（1つずつ）", ["E", "S"]]
 ];
 const SAY = { q: "たん", r: "うん", h: "たーあー" }, LEN = { q: 1, r: 1, h: 2 };
-const SCRIPT = LINES.map(([g, t, ps]) => [g, t, ps.map(p => p.split("").map(u => SAY[u]).join("・") + "|" + p)]);
+const SCRIPT = LINES.map(([g, t, ps]) => [g, t, ps.map(p => p === "E" ? "rest（英語の休み）|E" : p === "S" ? "y（スペイン語の休み・「い」）|S" : p.split("").map(u => SAY[u]).join("・") + "|" + p)]);
 const PATTERN = {}, BEATS = {};
 LINES.forEach(([g, t, ps]) => ps.forEach((p, i) => {
+  if (p === "E" || p === "S") { PATTERN[g + (i + 1)] = [[0, p === "E" ? "rest" : "y"]]; BEATS[g + (i + 1)] = 60 / BPM; return; }
   let b = 0; const out = [];
   p.split("").forEach(u => { if (u === "h") { out.push([b, "たー"]); out.push([b + 1, "あー"]); } else out.push([b, u === "r" ? "うん" : "たん"]); b += LEN[u]; });
   if (b < 4) out.push([3, ""]);
