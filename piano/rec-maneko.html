@@ -77,7 +77,7 @@ LINES.forEach(([g, t, ps]) => ps.forEach((p, i) => {
 }));
 /* ---- このスマホの中に保存（IndexedDB） ---- */
 let db = null;
-const openDB = () => new Promise(ok => { try { const r = indexedDB.open("miso-voice", 1); r.onupgradeneeded = () => r.result.createObjectStore("clips"); r.onsuccess = () => ok(db = r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } });
+const openDB = () => new Promise(ok => { try { const r = indexedDB.open("miso-maneko", 1); r.onupgradeneeded = () => r.result.createObjectStore("clips"); r.onsuccess = () => ok(db = r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } });
 const dbPut = (k, v) => new Promise(ok => { if (!db) return ok(); const t = db.transaction("clips", "readwrite"); t.objectStore("clips").put(v, k); t.oncomplete = ok; t.onerror = ok; });
 const dbAll = () => new Promise(ok => { if (!db) return ok({}); const out = {}, t = db.transaction("clips"), s = t.objectStore("clips"); const c = s.openCursor(); c.onsuccess = () => { const r = c.result; if (r) { out[r.key] = r.value; r.continue(); } else ok(out); }; c.onerror = () => ok(out); });
 const clips = {};   // id → Blob
