@@ -64,10 +64,11 @@ button{font:inherit;font-weight:900;border:0;border-radius:14px;min-height:48px;
 <body>
 <div class="wrap">
   <h1>🎹 白鍵3オクターブのまねっこ</h1>
-  <p class="lead">コース2「このおと なぁに？ 白鍵3オクターブ」の前にやる、まねっこのお手本です。みんなに使う教材です。<br>
-<b>1小節に1つの音</b>：2拍で「ピアノで弾いて音の名前を歌う」→ 2拍休み（子がまねする間）。楽譜の音は例です（下の「🎲 ちがう音にする」で変えられます）。<br>
-「● 録音」を押すと、ピッ・ピッ・ピッ・ピッ と4つ鳴ってから始まります。そのあとは<b>黄色い小節</b>と大きな文字が拍に合わせて進むので、それを見て弾いてください（クリックの音は録音に入らないように、最初の4つだけ鳴ります。イヤホンをつけるなら「🎧 ずっと鳴らす」をオンに）。8小節で自動で止まります。<br>
-「▶ 聞く」で確かめて、やり直したいときはもう一度「● 録音」。全部できたら、いちばん下の「まとめて送る」→「コピー」で、Claude のチャット（本社「ピアノ併用コースを作る」）に貼りつけてね。Logic Proで録る日は、この楽譜を見ながら録って、書き出したファイルをチャットに貼ってもOK。</p>
+  <p class="lead">コース1の音当て「このおと なぁに？ 白鍵3オクターブ」の前にやる、まねっこのお手本です（14本・1本に音14個）。みんなに使う教材です。<br>
+<b>知っている真ん中の音から、1つずつ新しい音を足していきます。</b>1〜12本目は「分かっている音 → となりの1つ新しい音」、13・14本目だけがランダム（いちばん難しい）です。<br>
+<b>1小節に1つの音</b>：2拍で「ピアノで弾いて音の名前を歌う」→ 2拍休み（子がまねする間）。1本14小節です（♩=60で約1分）。<br>
+「● 録音」を押すと、ピッ・ピッ・ピッ・ピッ と4つ鳴ってから始まります。そのあとは<b>黄色い小節</b>と大きな文字が拍に合わせて進みます（クリックの音は録音に入らないよう最初の4つだけ。イヤホンをつけるなら「🎧 ずっと鳴らす」をオンに）。最後の小節で自動で止まります。<br>
+「▶ 聞く」で確かめて、やり直すときはもう一度「● 録音」。全部できたら「まとめて送る」→「コピー」で、Claude のチャット（本社「ピアノ併用コースを作る」）に貼りつけてね。Logic Proで録る日は、この楽譜を見ながら録って、書き出したファイルを貼ってもOK。</p>
   <div class="tempo">テンポ ♩= <span id="bpms"></span><label><input type="checkbox" id="always"> 🎧 ずっと鳴らす</label></div>
   <div class="prog"><span id="cnt">0 / 0</span><div class="bar"><i id="bar"></i></div></div>
   <div id="list"></div>
@@ -183,21 +184,33 @@ function grand({keyAcc,ts,rh,lh,width,single,noTime,final=true,marks=null}){
 /* ---- the pieces: 7 × 8 bars, one white key a bar (C3–B5). d = diatonic number (C4 = 28). ---- */
 const NAMES = ["ド","レ","ミ","ファ","ソ","ラ","シ"], OCT = { 21: "低", 28: "中", 35: "高" };
 const nm = d => NAMES[(d - 21) % 7] + "（" + OCT[21 + Math.floor((d - 21) / 7) * 7] + "）";
-let seed = 1220; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-function makeSeq() { const out = []; let p = -1; while (out.length < 8) { const d = 21 + Math.floor(rnd() * 21); if (d === p) continue; p = d; out.push(d); } return out; }
-const SAVED = (() => { try { return JSON.parse(localStorage.getItem("miso-3oct-seq") || "null"); } catch (e) { return null; } })();
-const SEQ = {}; for (let i = 1; i <= 7; i++) { SEQ["W" + i] = SAVED && SAVED["W" + i] ? SAVED["W" + i] : makeSeq(); }
-const saveSeq = () => { try { localStorage.setItem("miso-3oct-seq", JSON.stringify(SEQ)); } catch (e) { } };
+const ITEMS = [
+ ["中のドと、1オクターブ上のド", [28,35,28,30,35,32,35,28,34,35,28,32,35,28]],
+ ["上のドのとなり：上のレ", [35,36,35,34,36,35,32,36,35,36,28,36,35,36]],
+ ["中のドのとなり：下のシ", [28,27,28,29,27,28,30,27,28,27,35,27,28,27]],
+ ["上のミ（ド・レから）", [35,36,37,36,37,35,37,32,37,35,36,37,28,37]],
+ ["下のラ（ド・シから）", [28,27,26,27,26,28,26,30,26,28,27,26,35,26]],
+ ["上のファ・ソ", [35,37,38,37,38,39,38,39,35,39,37,38,32,39]],
+ ["下のソ・ファ", [28,26,25,26,25,24,25,24,28,24,26,25,32,24]],
+ ["上のラ・シ（上のドの上まで）", [35,39,40,39,40,41,40,41,35,41,39,40,28,41]],
+ ["下のミ・レ・ド（下のドまで）", [28,24,23,24,23,22,23,22,21,23,21,28,22,21]],
+ ["上のオクターブを、ドから順番に", [35,36,37,38,39,40,41,40,39,38,37,36,35,28]],
+ ["下のオクターブを、ドから順番に", [28,27,26,25,24,23,22,21,22,23,24,25,26,28]],
+ ["同じ名前の音を、3つの高さで", [28,35,21,32,39,25,30,23,37,33,26,40,29,22]],
+ ["3オクターブ ランダム①（いちばん難しい）", [30,26,38,28,22,41,32,24,36,34,21,40,31,27]],
+ ["3オクターブ ランダム②（いちばん難しい）", [39,23,33,35,27,29,40,21,31,37,25,34,36,24]]
+];
+const SEQ = {}, TITLE = {}; ITEMS.forEach(([t, q], i) => { SEQ["W" + (i + 1)] = q; TITLE["W" + (i + 1)] = t; });
 let BPM = +(localStorage.getItem("miso-3oct-bpm") || 60);
 function scoreSVG(seq, from) {
   const rh = [], lh = [];
-  seq.slice(from, from + 4).forEach(d => { if (d >= 28) { rh.push({ d, dur: 2 }, { rest: 1, dur: 2 }); lh.push({ rest: 1, dur: 4 }); } else { lh.push({ d, dur: 2 }, { rest: 1, dur: 2 }); rh.push({ rest: 1, dur: 4 }); } });
-  return grand({ keyAcc: 0, ts: "4/4", rh, lh, width: 560, final: from >= 4 });
+  seq.slice(from, from + 7).forEach(d => { if (d >= 28) { rh.push({ d, dur: 2 }, { rest: 1, dur: 2 }); lh.push({ rest: 1, dur: 4 }); } else { lh.push({ d, dur: 2 }, { rest: 1, dur: 2 }); rh.push({ rest: 1, dur: 4 }); } });
+  return grand({ keyAcc: 0, ts: "4/4", rh, lh, width: 680, final: from + 7 >= seq.length });
 }
 
 /* ---- このスマホの中に保存（IndexedDB） ---- */
 let db = null;
-const openDB = () => new Promise(ok => { try { const r = indexedDB.open("miso-3oct", 1); r.onupgradeneeded = () => r.result.createObjectStore("clips"); r.onsuccess = () => ok(db = r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } });
+const openDB = () => new Promise(ok => { try { const r = indexedDB.open("miso-3oct1414", 1); r.onupgradeneeded = () => r.result.createObjectStore("clips"); r.onsuccess = () => ok(db = r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } });
 const dbPut = (k, v) => new Promise(ok => { if (!db) return ok(); const t = db.transaction("clips", "readwrite"); t.objectStore("clips").put(v, k); t.oncomplete = ok; t.onerror = ok; });
 const dbAll = () => new Promise(ok => { if (!db) return ok({}); const out = {}, t = db.transaction("clips"), s = t.objectStore("clips"); const c = s.openCursor(); c.onsuccess = () => { const r = c.result; if (r) { out[r.key] = r.value; r.continue(); } else ok(out); }; c.onerror = () => ok(out); });
 const clips = {};   // id → Blob
@@ -205,18 +218,16 @@ const clips = {};   // id → Blob
 const list = document.getElementById("list"); const rows = {}; let total = 0;
 function drawLine(id) {
   const d = rows[id], seq = SEQ[id];
-  d.querySelector(".score").innerHTML = scoreSVG(seq, 0) + scoreSVG(seq, 4);
+  d.querySelector(".score").innerHTML = scoreSVG(seq, 0) + scoreSVG(seq, 7);
   d.querySelector(".chips").innerHTML = seq.map((x, k) => `<span class="chip" data-k="${k}">${k + 1} ${nm(x)}</span>`).join("");
 }
 Object.keys(SEQ).forEach(id => {
   total++;
   const d = document.createElement("div"); d.className = "line"; d.id = "L" + id;
-  d.innerHTML = `<div class="id">まねっこ 白鍵3オクターブ ${id.slice(1)}</div><div class="score"></div><div class="chips"></div>
-    <div class="beat"></div><div class="btns"><button class="r" type="button">● 録音</button><button class="p" type="button" disabled>▶ 聞く</button><span class="ok"></span></div>
-    <div class="ed"><button type="button" class="new">🎲 ちがう音にする</button></div>`;
+  d.innerHTML = `<div class="id">まねっこ 白鍵3オクターブ ${id.slice(1)}</div><div class="txt" style="font-size:16px;margin:0 0 4px">${TITLE[id]}</div><div class="score"></div><div class="chips"></div>
+    <div class="beat"></div><div class="btns"><button class="r" type="button">● 録音</button><button class="p" type="button" disabled>▶ 聞く</button><span class="ok"></span></div>`;
   list.appendChild(d); rows[id] = d; drawLine(id);
   d.querySelector(".r").onclick = () => toggleRec(id); d.querySelector(".p").onclick = () => play(id);
-  d.querySelector(".new").onclick = () => { if (clips[id] && !confirm("この番号の録音は、録り直しになります。音を変えますか？")) return; SEQ[id] = makeSeq(); saveSeq(); drawLine(id); };
 });
 const bpmBox = document.getElementById("bpms");
 [50, 60, 72, 80].forEach(v => { const b = document.createElement("button"); b.type = "button"; b.textContent = v; b.className = v === BPM ? "on" : ""; b.onclick = () => { BPM = v; localStorage.setItem("miso-3oct-bpm", v); bpmBox.querySelectorAll("button").forEach(x => x.className = +x.textContent === v ? "on" : ""); }; bpmBox.appendChild(b); });
@@ -270,14 +281,14 @@ function clearBeats() { beatTimers.forEach(clearTimeout); beatTimers = []; docum
 function hlBar(id, k) {
   const svgs = rows[id].querySelectorAll(".score svg"); svgs.forEach(s => s.querySelectorAll(".hl").forEach(r => r.remove()));
   rows[id].querySelectorAll(".chip").forEach(c => c.classList.toggle("now", +c.getAttribute("data-k") === k));
-  if (k < 0) return; const s = svgs[k < 4 ? 0 : 1]; if (!s) return;
+  if (k < 0) return; const s = svgs[k < 7 ? 0 : 1]; if (!s) return;
   const x0 = +s.getAttribute("data-x0") - 11, W = +s.getAttribute("data-w"), y0 = +s.getAttribute("data-y0"), y1 = +s.getAttribute("data-y1");
   const r = document.createElementNS("http://www.w3.org/2000/svg", "rect"); r.setAttribute("class", "hl");
-  r.setAttribute("x", x0 + (k % 4) * 4 * W); r.setAttribute("y", y0); r.setAttribute("width", 4 * W); r.setAttribute("height", y1 - y0); s.insertBefore(r, s.firstChild);
+  r.setAttribute("x", x0 + (k % 7) * 4 * W); r.setAttribute("y", y0); r.setAttribute("width", 4 * W); r.setAttribute("height", y1 - y0); s.insertBefore(r, s.firstChild);
 }
 function runBeats(id, rec) {
   clearBeats(); const box = rows[id].querySelector(".beat"), seq = SEQ[id], BEAT = 60 / BPM, lead = 0.4;
-  const always = document.getElementById("always").checked; clicks(lead, BEAT, always ? 4 + 32 : 4);
+  const always = document.getElementById("always").checked; clicks(lead, BEAT, always ? 4 + seq.length * 4 : 4);
   const at = (t, f) => beatTimers.push(setTimeout(f, t * 1000));
   for (let k = 0; k < 4; k++) at(lead + k * BEAT, () => { box.textContent = String(k + 1); box.className = "beat count"; });
   const t0 = lead + 4 * BEAT;
@@ -286,7 +297,7 @@ function runBeats(id, rec) {
     at(tb, () => { hlBar(id, k); box.textContent = "🎹 " + nm(d); box.className = "beat say"; });
     at(tb + 2 * BEAT, () => { box.textContent = "👂 まねっこ"; box.className = "beat count"; });
   });
-  const end = t0 + 32 * BEAT + 0.6;
+  const end = t0 + seq.length * 4 * BEAT + 0.6;
   at(end - 0.5, () => { hlBar(id, -1); box.textContent = "…"; box.className = "beat"; });
   at(end, () => { if (cur && cur.id === id && rec.state !== "inactive") toggleRec(id); });
 }
