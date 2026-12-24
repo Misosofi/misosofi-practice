@@ -1394,7 +1394,7 @@ function rhythmCopy(sc, o) {
     const c = P.ac(); if (!running || !c) return;
     /* iPhone：とまった 音の しくみを アプリが つくりなおす（P.revive）と、時計が 0 に もどる。
        まえの 時計の まま まつと「きいてね」で とまって 見えた（2026-12-24 アツコさん）→ あたらしい 時計に あわせなおす */
-    if (cRef && c !== cRef) { nextBar = c.currentTime + .3; if (aBuf) { aSrc = c.createBufferSource(); aSrc.buffer = aBuf; aSrc.loop = true; aSrc.loopEnd = Math.min(aBuf.duration, (o.audioBars || 8) * bar); const g = c.createGain(); g.gain.value = o.audioVol || .5; aSrc.connect(g); g.connect(c.destination); aSrc.start(nextBar); } barIdx -= barIdx % 4; }
+    if (cRef && c !== cRef) { nextBar = c.currentTime + .3; if (aBuf) { aSrc = c.createBufferSource(); aSrc.buffer = aBuf; aSrc.loop = true; aSrc.loopEnd = Math.min(aBuf.duration, (o.audioBars || 8) * bar); const g = c.createGain(); g.gain.value = aVol; aSrc.connect(g); g.connect(c.destination); aSrc.start(nextBar); } barIdx -= barIdx % 4; }
     cRef = c;
     while (running && nextBar < c.currentTime + 1.0) {
       const k = barIdx % 4, t = nextBar;
@@ -1405,9 +1405,11 @@ function rhythmCopy(sc, o) {
   }
   /* o.audio：アツコさんの 演奏（1小節目の 頭から ちょうど o.audioBars 小節。テンポ 80）。あれば それを くりかえし ながし、なければ o.backing の 仮の 音 */
   let aSrc = null, aBuf = null;
-  const loadAudio = () => !o.audio ? Promise.resolve() : fetch(o.audio).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && new Promise(ok => P.ac().decodeAudioData(b, x => { aBuf = x; ok(); }, () => ok()))).catch(() => {});
+  let aVol = o.audioVol || .5;
+  const loadAudio = () => (!o.audio ? Promise.resolve() : fetch(o.audio).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && new Promise(ok => P.ac().decodeAudioData(b, x => { aBuf = x; ok(); }, () => ok()))).catch(() => {}))
+    .then(() => { if (!aBuf && o.render) return o.render().then(b => { if (b) { aBuf = b; aVol = 1; } }); });
   startBtn.onclick = async () => { startBtn.hidden = true; await Promise.all(["E2", "I1", "I2", "I3", "G10", "G11"].map(loadV).concat([loadAudio()])); const c = P.ac(); running = true; barIdx = 0; nextBar = c.currentTime + .6;
-    if (aBuf) { aSrc = c.createBufferSource(); aSrc.buffer = aBuf; aSrc.loop = true; aSrc.loopEnd = Math.min(aBuf.duration, (o.audioBars || 8) * bar); const g = c.createGain(); g.gain.value = o.audioVol || .5; aSrc.connect(g); g.connect(c.destination); aSrc.start(nextBar); }
+    if (aBuf) { aSrc = c.createBufferSource(); aSrc.buffer = aBuf; aSrc.loop = true; aSrc.loopEnd = Math.min(aBuf.duration, (o.audioBars || 8) * bar); const g = c.createGain(); g.gain.value = aVol; aSrc.connect(g); g.connect(c.destination); aSrc.start(nextBar); }
     tick(); };
   { const p0 = cleanup; cleanup = () => { running = false; clearTimeout(sched); try { if (aSrc) aSrc.stop(); } catch (e) { } if (p0) p0(); }; }
   const prev = cleanup; cleanup = () => { phase = "end"; timers.forEach(clearTimeout); if (prev) prev(); };
@@ -1432,13 +1434,43 @@ function kokkenBar(at, idx) {
   const B = R4_BEAT, q0 = (idx % 8) * 4;
   KK_NOTES.forEach(([t, m, d, rh]) => { if (t < q0 || t >= q0 + 4) return; P.play(m, at + (t - q0) * B, Math.max(d * B, .1) * (rh ? 1.4 : 1.1), rh ? .045 : .07); });
 }
-const KK_AUDIO = { audio: "kokken/kokken-80.mp3", audioBars: 8, backing: kokkenBar, meter: 4, pat: KK_PAT, tag: KK_TAG, noStrip: true };
+/* iPhone で 音を たくさん かさねると 音が つまって 止まる（2026-12-24 アツコさん「ダブルで鳴る・フリーズ・ピアノが鳴らない」）
+   → 伴奏は さきに 1本の 音（8小節）に して おいて、それを 1つ だけ くりかえし ながす */
+let KK_REND = null;
+function kokkenRender() {
+  if (KK_REND) return KK_REND;
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  KK_REND = Promise.resolve(P.load()).then(() => {
+    const keys = Object.keys(P.buf).map(Number); if (!OAC || !keys.length) return null;
+    const B = R4_BEAT, loop = 8 * 4 * B, sr = 44100, oc = new OAC(2, Math.ceil((loop + 1.2) * sr), sr);
+    KK_NOTES.forEach(([t, m, d, rh]) => {
+      let best = keys[0]; keys.forEach(k => { if (Math.abs(k - m) < Math.abs(best - m)) best = k; });
+      const src = oc.createBufferSource(), g = oc.createGain(), t0 = t * B, hold = Math.max(.25, Math.max(d * B, .1) * (rh ? 1.4 : 1.1)), v = Math.min(1, (rh ? .045 : .07) * 2.6);
+      src.buffer = P.buf[best]; src.playbackRate.value = Math.pow(2, (m - best) / 12);
+      g.gain.setValueAtTime(v, t0); g.gain.setValueAtTime(v, t0 + hold); g.gain.exponentialRampToValueAtTime(.0001, t0 + hold + .35);
+      src.connect(g); g.connect(oc.destination); src.start(t0); src.stop(t0 + hold + .4);
+    });
+    return oc.startRendering();
+  }).then(b => {
+    if (!b) return null;
+    /* 8小節めの あとに のこる ひびきを 1小節めの あたまに かさねて、くりかえしの つなぎめを なめらかに */
+    const n = Math.round(8 * 4 * R4_BEAT * b.sampleRate);
+    for (let ch = 0; ch < b.numberOfChannels; ch++) { const x = b.getChannelData(ch); for (let i = n; i < x.length; i++) x[i - n] += x[i]; }
+    return b;
+  }).catch(() => null);
+  return KK_REND;
+}
+const KK_AUDIO = { audio: "kokken/kokken-80.mp3", audioBars: 8, render: kokkenRender, backing: kokkenBar, meter: 4, pat: KK_PAT, tag: KK_TAG, noStrip: true };
+let kk0Src = null;
 SCENES.kk0 = sc => {
-  missReset("kk");
+  missReset("kk"); kokkenRender();
   sc.innerHTML = KK_TAG + heroN("ショパンの「くろい けんばんの きょく」だよ。<br>みぎては ほとんど くろい けんばん だけで ひく きょく なんだ。<br>きいてみよう！");
   const kb = keyboard(60, 2, m => gp(m, .5, .22)); kb.classList.add("tall"); sc.appendChild(kb);
   const b = document.createElement("button"); b.className = "btn"; b.textContent = "▶ きく";
-  b.onclick = () => { P.ac(); for (let i = 0; i < 4; i++) kokkenBar(.2 + i * 4 * R4_BEAT, i); groupsIn(60, 2).forEach(g => g.keys.forEach(k => { kb.els[k].classList.add("glow2"); sT(() => kb.els[k].classList.remove("glow2"), 6000); })); };
+  b.onclick = async () => { const c = P.ac(); b.disabled = true; const buf = await kokkenRender(); b.disabled = false; if (S.scene !== "kk0" || !buf) return;
+    if (kk0Src) { try { kk0Src.stop(); } catch (e) { } }
+    const src = c.createBufferSource(); src._voice = true; src.buffer = buf; src.connect(c.destination); src.start(c.currentTime + .05); src.stop(c.currentTime + .05 + 4 * 4 * R4_BEAT); kk0Src = src;
+    groupsIn(60, 2).forEach(g => g.keys.forEach(k => { kb.els[k].classList.add("glow2"); sT(() => kb.els[k].classList.remove("glow2"), 6000); })); };
   sc.appendChild(b); next(sc, "やってみる", "kka");
 };
 SCENES.kka = sc => rhythmCopy(sc, Object.assign({ scene: "kka", hand: "R", low: 60, next: "kkb",
