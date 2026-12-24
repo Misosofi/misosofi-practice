@@ -1094,7 +1094,7 @@ const APPLE = (function () {
 	var qs = [[0, 0, -5, -4], [55, 0, 5, -4], [0, 62, -5, 4], [55, 62, 5, 4]];
 	var s4 = '<svg viewBox="-8 -6 126 120"><defs>' + qs.map(function (a, i) { return clip('mga-s' + i, a[0], a[1], 55, 62); }).join('') + '</defs>' +
 		qs.map(function (a, i) { return '<g transform="translate(' + a[2] + ' ' + a[3] + ')" clip-path="url(#mga-s' + i + ')">' + body + (i ? '' : shine) + cut + '<line x1="12" y1="62" x2="98" y2="62" stroke="' + RD + '" stroke-width="4"/></g>'; }).join('') + stem(5) + '</svg>';
-	var h = '<svg viewBox="0 0 224 110">' + body + shine + stem(0) + '<path d="M100 64 L206 64" stroke="' + RD + '" stroke-width="8" stroke-linecap="round" stroke-opacity=".45"/><path d="M196 52 L210 64 L196 76" stroke="' + RD + '" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".45"/></svg>';
+	var h = '<svg viewBox="0 0 224 124">' + body + shine + stem(0) + '<g transform="translate(114 0)">' + body + shine + stem(0) + '</g><path d="M40 106 Q112 122 184 106" stroke="' + RD + '" stroke-width="5" fill="none" stroke-linecap="round" stroke-opacity=".45"/></svg>';
 	var GL = '#d9a8a2';
 	var r = '<svg viewBox="0 0 110 110"><g fill="none" stroke="' + GL + '" stroke-width="4" stroke-dasharray="7 7"><path d="' + bodyD + '"/></g>' +
 		'<path d="M55 31 C55 22 57 15 61 10" stroke="' + GL + '" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M60 16 C70 6 84 8 88 14 C80 22 68 22 60 16Z" fill="none" stroke="' + GL + '" stroke-width="3"/></svg>';
