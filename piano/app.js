@@ -1079,7 +1079,31 @@ SCENES.w2b = sc => freePlay(sc, { color: "k", prog: PROG_BLACK, next: "w2s1",
   wrong: "それは しろ だよ。きょうは くろ！", done: "くろで じょうずに えんそう できたね！", more: "もっと たくさん ひいてみよう！" });
 
 /* 音符の 絵（タン＝4分、タタ＝8分ふたつ、ター＝2分）。画面の すみに ちいさく 出して、目でも わかるように */
-const rhythmStrip = list => `<div class="rstrip">${list.map(k => `<span>${noteSvg(k, 30)}<b>${k === "tan" ? "タン" : k === "tata" ? "タタ" : "ター"}</b></span>`).join("")}</div>`;
+const APPLE = (function () {
+	var R = '#e2453c', RD = '#b8322b';
+	var bodyD = 'M55 30 C40 18 14 22 12 50 C10 78 32 100 48 100 C52 100 54 97 55 97 C56 97 58 100 62 100 C78 100 100 78 98 50 C96 22 70 18 55 30Z';
+	var body = '<path d="' + bodyD + '" fill="' + R + '" fill-opacity=".28" stroke="' + RD + '" stroke-width="4"/>';
+	var shine = '<ellipse cx="34" cy="50" rx="7" ry="13" fill="#fff" fill-opacity=".7" transform="rotate(20 34 50)"/>';
+	function stem(dx) { return '<path d="M' + (55 + dx) + ' 31 C' + (55 + dx) + ' 22 ' + (57 + dx) + ' 15 ' + (61 + dx) + ' 10" stroke="#7a4a26" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M' + (60 + dx) + ' 16 C' + (70 + dx) + ' 6 ' + (84 + dx) + ' 8 ' + (88 + dx) + ' 14 C' + (80 + dx) + ' 22 ' + (68 + dx) + ' 22 ' + (60 + dx) + ' 16Z" fill="#6cae4a"/>'; }
+	function clip(id, x, y, w, h) { return '<clipPath id="' + id + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/></clipPath>'; }
+	var cut = '<line x1="55" y1="28" x2="55" y2="98" stroke="' + RD + '" stroke-width="4"/>';
+	var q = '<svg viewBox="0 0 110 110">' + body + shine + stem(0) + '</svg>';
+	var e = '<svg viewBox="-6 0 122 110"><defs>' + clip('mga-e1', 0, 0, 55, 110) + clip('mga-e2', 55, 0, 55, 110) + '</defs>' +
+		'<g transform="translate(-5 0)" clip-path="url(#mga-e1)">' + body + shine + cut + '<ellipse cx="50" cy="65" rx="3" ry="5" fill="#6b3a1f"/></g>' +
+		'<g transform="translate(5 0)" clip-path="url(#mga-e2)">' + body + cut + '<ellipse cx="60" cy="65" rx="3" ry="5" fill="#6b3a1f"/></g>' + stem(5) + '</svg>';
+	var qs = [[0, 0, -5, -4], [55, 0, 5, -4], [0, 62, -5, 4], [55, 62, 5, 4]];
+	var s4 = '<svg viewBox="-8 -6 126 120"><defs>' + qs.map(function (a, i) { return clip('mga-s' + i, a[0], a[1], 55, 62); }).join('') + '</defs>' +
+		qs.map(function (a, i) { return '<g transform="translate(' + a[2] + ' ' + a[3] + ')" clip-path="url(#mga-s' + i + ')">' + body + (i ? '' : shine) + cut + '<line x1="12" y1="62" x2="98" y2="62" stroke="' + RD + '" stroke-width="4"/></g>'; }).join('') + stem(5) + '</svg>';
+	var h = '<svg viewBox="0 0 224 110">' + body + shine + stem(0) + '<path d="M100 64 L206 64" stroke="' + RD + '" stroke-width="8" stroke-linecap="round" stroke-opacity=".45"/><path d="M196 52 L210 64 L196 76" stroke="' + RD + '" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".45"/></svg>';
+	var GL = '#d9a8a2';
+	var r = '<svg viewBox="0 0 110 110"><g fill="none" stroke="' + GL + '" stroke-width="4" stroke-dasharray="7 7"><path d="' + bodyD + '"/></g>' +
+		'<path d="M55 31 C55 22 57 15 61 10" stroke="' + GL + '" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M60 16 C70 6 84 8 88 14 C80 22 68 22 60 16Z" fill="none" stroke="' + GL + '" stroke-width="3"/></svg>';
+	return { q: q, e: e, h: h, r: r, s: s4 };
+})();
+const APPLE_OF = { tan: "q", tata: "e", taa: "h", un: "r" };
+const appleSvg = (k, h = 40) => `<span class="rapple" style="display:block;height:${h}px;width:${k === "taa" ? h * 2.04 : h}px">${APPLE[APPLE_OF[k] || "q"].replace("<svg ", '<svg width="100%" height="100%" ')}</span>`;
+/* りんご（1拍＝りんご1こ）と 音符。noNote：耳で まねする レッスン（音符は 出さない。りんごは 出す：2026-12-24 アツコさん） */
+const rhythmStrip = (list, noNote) => `<div class="rstrip">${list.map(k => `<span>${appleSvg(k)}${noNote ? "" : noteSvg(k, 30)}<b>${k === "tan" ? "タン" : k === "tata" ? "タタ" : "ター"}</b></span>`).join("")}</div>`;
 /* R4 の ながさ（.5 .5 1 1 など）→ タタ・タン・ター */
 const durKinds = D => { const out = []; for (let i = 0; i < D.length; i++) { if (D[i] === .5 && D[i + 1] === .5) { out.push("tata"); i++; } else out.push(D[i] >= 2 ? "taa" : "tan"); } return out; };
 const noteSvg = (k, h = 64) => {
@@ -1366,7 +1390,7 @@ function rhythmCopy(sc, o) {
     const c = P.ac(), rel = x => (x - c.currentTime) * 1000;
     if (k === 0) {
       if (r >= LIST.length) { running = false; P.chord(grp().keys.concat([42, 54]), t - c.currentTime, 1.4, .18); T(async () => { await untilQuiet(4000); await wait(300); if (S.scene === o.scene) goTo(o.next); }, rel(t) + 1800); return false; }
-      const D = LIST[r], g = grp(); phase = "demo"; if (!o.noStrip) T(() => { stripEl.innerHTML = rhythmStrip(durKinds(D)); }, rel(t) - 300);
+      const D = LIST[r], g = grp(); phase = "demo"; T(() => { stripEl.innerHTML = rhythmStrip(durKinds(D), o.noStrip); }, rel(t) - 300);
       let at = t; D.forEach(d => { P.chord(g.keys, at - c.currentTime, Math.min(d, 1.6) * B * .9, .3); playVAt(R4_SYL(d), at - .04); T(() => flashK(g.keys), rel(at)); at += d * B; });
       if (window.MisoListen) MisoListen.mute(rel(t + bar * 2) - 120);
       say1(t, "きいてね");
