@@ -1389,8 +1389,13 @@ function rhythmCopy(sc, o) {
     return true;
   }
   const flashK = keys => keys.forEach(k => { const e = kb.els[k]; if (!e) return; e.classList.add("glow2"); sT(() => e.classList.remove("glow2"), 220); });
+  let cRef = null;
   function tick() {
     const c = P.ac(); if (!running || !c) return;
+    /* iPhone：とまった 音の しくみを アプリが つくりなおす（P.revive）と、時計が 0 に もどる。
+       まえの 時計の まま まつと「きいてね」で とまって 見えた（2026-12-24 アツコさん）→ あたらしい 時計に あわせなおす */
+    if (cRef && c !== cRef) { nextBar = c.currentTime + .3; if (aBuf) { aSrc = c.createBufferSource(); aSrc.buffer = aBuf; aSrc.loop = true; aSrc.loopEnd = Math.min(aBuf.duration, (o.audioBars || 8) * bar); const g = c.createGain(); g.gain.value = o.audioVol || .5; aSrc.connect(g); g.connect(c.destination); aSrc.start(nextBar); } barIdx -= barIdx % 4; }
+    cRef = c;
     while (running && nextBar < c.currentTime + 1.0) {
       const k = barIdx % 4, t = nextBar;
       if (!onBar(k, t)) break;
