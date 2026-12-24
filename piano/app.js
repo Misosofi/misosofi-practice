@@ -1390,7 +1390,7 @@ function rhythmCopy(sc, o) {
     const c = P.ac(), rel = x => (x - c.currentTime) * 1000;
     if (k === 0) {
       if (r >= LIST.length) { running = false; P.chord(grp().keys.concat([42, 54]), t - c.currentTime, 1.4, .18); T(async () => { await untilQuiet(4000); await wait(300); if (S.scene === o.scene) goTo(o.next); }, rel(t) + 1800); return false; }
-      const D = LIST[r], g = grp(); phase = "demo"; T(() => { stripEl.innerHTML = rhythmStrip(durKinds(D), o.noStrip); }, rel(t) - 300);
+      const D = LIST[r], g = grp(); phase = "demo"; T(() => { stripEl.innerHTML = rhythmStrip(durKinds(D)); }, rel(t) - 300);   /* 2026-12-24 17:43 アツコさん「リンゴと音符と一緒に」：どの レッスンも りんご＋音符 */
       let at = t; D.forEach(d => { P.chord(g.keys, at - c.currentTime, Math.min(d, 1.6) * B * .9, .3); playVAt(R4_SYL(d), at - .04); T(() => flashK(g.keys), rel(at)); at += d * B; });
       if (window.MisoListen) MisoListen.mute(rel(t + bar * 2) - 120);
       say1(t, "きいてね");
