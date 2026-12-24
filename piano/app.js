@@ -117,7 +117,7 @@ function byAge(list, min = 3) {
 /* 1さい：おうちのひとが いっしょに、しゅうに 1かいでも ゆるく。たたけなくても「タタ タン タン」と いえたら OK */
 const EASY = () => (S.age || 0) === 1;
 /* ねんれいで 出す レッスン：1さい＝チャプター1、2さい＝＋チャプター2、3さい＝＋3-1、4さい〜＝ぜんぶ */
-const LESSON_AGE = { sk: 1, w2: 1, l1: 2, l2: 2, g3: 2, r4: 2, e3: 3, n3: 4, d3: 4 };
+const LESSON_AGE = { sk: 1, w2: 1, l1: 2, l2: 2, g3: 2, r4: 2, e3: 3, kk: 3, n3: 4, d3: 4 };
 /* こえを 音の 時計で ぴったりの タイミングに ならす（一部分だけ も ならせる） */
 const VBUF = {}, VBUFP = {};
 async function loadV(id) {
@@ -206,7 +206,7 @@ function go(name, back) {
   goTo(name, back);
 }
 /* レッスンの はじめに くりーとが「こんにちは！きょうも いっしょに あそぼう！」 */
-const LESSON_START = { sk1: 1, w2a: 1, lesson1: 1, g3: 1, r4i: 1, e3a: 1, n3a: 1, d3a: 1 };
+const LESSON_START = { sk1: 1, w2a: 1, lesson1: 1, g3: 1, r4i: 1, e3a: 1, kk0: 1, n3a: 1, d3a: 1 };
 let helloTo = null;
 SCENES.hello = sc => {
   sc.innerHTML = `<div class="hero hello">${kuri("dance")}${bubble("こんにちは！くりーと だよ！<br>きょうも いっしょに あそぼう！")}</div>`;   /* ボタンは すぐ 下に（下すぎない） */
@@ -241,6 +241,7 @@ const SEQ = {
   g3: ["g3", "g3end"],
   r4: ["r4i", "r4j", "r4a", "r4b", "r4c", "r4end"],
   e3: ["e3a", "e3b", "e3end"],
+  kk: ["kk0", "kka", "kkb", "kkend"],
   n3: ["n3a", "n3q", "n3end"],
   d3: ["d3a", "d3b", "d3c", "d3d", "d3end"]
 };
@@ -273,7 +274,7 @@ SCENES.home = sc => {
     const k = LESSON_OF(S.last), b = next(sc, "", S.last, "cont");
     b.innerHTML = `<small style="display:block;font-size:13px">${k && LESSON_NAME[k] ? LESSON_NAME[k] : ""}</small>▶ つづきから はじめる`; b.addEventListener("click", () => P.load());
   }
-  const LIST = [["sk1", "sk", "しろ と くろ", "チャプター1 レッスン1"], ["w2a", "w2", "くろ・しろで えんそう", "チャプター1 レッスン2"], ["lesson1", "l1", "ふたつ と みっつ", "チャプター2 レッスン1"], ["l2a", "l2", "たかい おと・ひくい おと", "チャプター2 レッスン2"], ["g3", "g3", "ふたつ・みっつの きょく", "チャプター2 レッスン3"], ["r4i", "r4", "ふたつで あそぼう・リズムの まねっこ", "チャプター2 レッスン4"], ["e3a", "e3", "みみで リズムの まねっこ", "チャプター3 レッスン1"], ["n3a", "n3", "おんぷ", "チャプター3 レッスン2"], ["d3a", "d3", "くろド・おへその ド", "チャプター3 レッスン3"]];
+  const LIST = [["sk1", "sk", "しろ と くろ", "チャプター1 レッスン1"], ["w2a", "w2", "くろ・しろで えんそう", "チャプター1 レッスン2"], ["lesson1", "l1", "ふたつ と みっつ", "チャプター2 レッスン1"], ["l2a", "l2", "たかい おと・ひくい おと", "チャプター2 レッスン2"], ["g3", "g3", "ふたつ・みっつの きょく", "チャプター2 レッスン3"], ["r4i", "r4", "ふたつで あそぼう・リズムの まねっこ", "チャプター2 レッスン4"], ["e3a", "e3", "みみで リズムの まねっこ", "チャプター3 レッスン1"], ["kk0", "kk", "ショパンで リズムの まねっこ", "くろい けんばんの きょく（試作）"], ["n3a", "n3", "おんぷ", "チャプター3 レッスン2"], ["d3a", "d3", "くろド・おへその ド", "チャプター3 レッスン3"]];
   LIST.forEach(([to, k, t, sub]) => {
     const d = S.done && S.done[k], b = next(sc, "", to, "light lessonbtn");
     b.addEventListener("click", () => { S.nav = []; }, true);
@@ -407,7 +408,7 @@ SCENES.intro5 = sc => {
    小さい子なので、まちがえても ブーは鳴らさない（やさしい音で、正しい方が光る）。 */
 /* ---------- まちがいの かず（レッスンごと）→ おわりに「もういちど」を すすめる ---------- */
 const LESSON_OF = sc => /^sk/.test(sc) ? "sk" : /^lesson1/.test(sc) ? "l1" : /^l2/.test(sc) ? "l2" : /^l3/.test(sc) ? "l3" : /^w2/.test(sc) ? "w2" : /^g3/.test(sc) ? "g3" : /^r4/.test(sc) ? "r4" : /^e3/.test(sc) ? "e3" : /^n3/.test(sc) ? "n3" : /^d3/.test(sc) ? "d3" : null;
-const LESSON_NAME = { sk: "1-1 しろ と くろ", w2: "1-2 くろ・しろで えんそう", l1: "2-1 ふたつ と みっつ", l2: "2-2 たかい おと・ひくい おと", g3: "2-3 ふたつ・みっつの きょく", r4: "2-4 ふたつで あそぼう・リズムの まねっこ", e3: "3-1 みみで リズムの まねっこ", n3: "3-2 おんぷ", d3: "3-3 くろド・おへその ド" };
+const LESSON_NAME = { sk: "1-1 しろ と くろ", w2: "1-2 くろ・しろで えんそう", l1: "2-1 ふたつ と みっつ", l2: "2-2 たかい おと・ひくい おと", g3: "2-3 ふたつ・みっつの きょく", r4: "2-4 ふたつで あそぼう・リズムの まねっこ", kk: "ショパンで リズムの まねっこ", e3: "3-1 みみで リズムの まねっこ", n3: "3-2 おんぷ", d3: "3-3 くろド・おへその ド" };
 function missOne() { const k = LESSON_OF(S.scene); if (!k) return; S.miss = S.miss || {}; S.miss[k] = (S.miss[k] || 0) + 1; save(); }
 function missReset(k) { S.miss = S.miss || {}; S.miss[k] = 0; save(); }
 /* めやす（仮）：0〜2こ＝つぎへ、3〜5こ＝もういちど が おすすめ、6こ いじょう＝もういちど やろう */
@@ -1393,12 +1394,17 @@ function rhythmCopy(sc, o) {
     while (running && nextBar < c.currentTime + 1.0) {
       const k = barIdx % 4, t = nextBar;
       if (!onBar(k, t)) break;
-      (METER === 4 ? marchBar : waltzBar)(t - c.currentTime, ...R4_PROG[k % 2]); nextBar += bar; barIdx++;
+      if (o.backing) { if (!aSrc) o.backing(t - c.currentTime, barIdx); } else (METER === 4 ? marchBar : waltzBar)(t - c.currentTime, ...R4_PROG[k % 2]); nextBar += bar; barIdx++;
     }
     if (running) sched = sT(tick, 150);
   }
-  startBtn.onclick = async () => { startBtn.hidden = true; await Promise.all(["E2", "I1", "I2", "I3", "G10", "G11"].map(loadV)); const c = P.ac(); running = true; barIdx = 0; nextBar = c.currentTime + .6; tick(); };
-  { const p0 = cleanup; cleanup = () => { running = false; clearTimeout(sched); if (p0) p0(); }; }
+  /* o.audio：アツコさんの 演奏（1小節目の 頭から ちょうど o.audioBars 小節。テンポ 80）。あれば それを くりかえし ながし、なければ o.backing の 仮の 音 */
+  let aSrc = null, aBuf = null;
+  const loadAudio = () => !o.audio ? Promise.resolve() : fetch(o.audio).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && new Promise(ok => P.ac().decodeAudioData(b, x => { aBuf = x; ok(); }, () => ok()))).catch(() => {});
+  startBtn.onclick = async () => { startBtn.hidden = true; await Promise.all(["E2", "I1", "I2", "I3", "G10", "G11"].map(loadV).concat([loadAudio()])); const c = P.ac(); running = true; barIdx = 0; nextBar = c.currentTime + .6;
+    if (aBuf) { aSrc = c.createBufferSource(); aSrc.buffer = aBuf; aSrc.loop = true; aSrc.loopEnd = Math.min(aBuf.duration, (o.audioBars || 8) * bar); const g = c.createGain(); g.gain.value = o.audioVol || .5; aSrc.connect(g); g.connect(c.destination); aSrc.start(nextBar); }
+    tick(); };
+  { const p0 = cleanup; cleanup = () => { running = false; clearTimeout(sched); try { if (aSrc) aSrc.stop(); } catch (e) { } if (p0) p0(); }; }
   const prev = cleanup; cleanup = () => { phase = "end"; timers.forEach(clearTimeout); if (prev) prev(); };
 }
 
@@ -1406,6 +1412,40 @@ SCENES.r4b = sc => rhythmCopy(sc, { scene: "r4b", hand: "R", low: 60, next: "r4c
   intro: "くりーとの まねっこ だよ。<br>みぎてで、ふたつの くろい けんばんを ひいてね。<br>ワルツに のって、タタ タン タン！" });
 SCENES.r4c = sc => rhythmCopy(sc, { scene: "r4c", hand: "L", low: 36, next: "r4end",
   intro: "こんどは ひだりて だよ。<br>ひだりてで、ふたつの くろい けんばんを ひいてね。" });
+
+/* ===== くろい けんばんの きょく（ショパン「黒鍵のエチュード」）で リズムの まねっこ（2026-12-24 アツコさん・試作） =====
+   黒鍵のエチュードは みぎてが ほとんど くろい けんばん だけ。だから こどもが ふたつの くろい けんばんを ひいても きれいに あう。
+   伴奏は アツコさんが ひいた 録音（piano/kokken/kokken-80.mp3・テンポ80・4拍子で 8小節）。まだ ない ときは アプリの ピアノで 仮の 音。 */
+const KK_TAG = `<span class="lesson-tag">くろい けんばんの きょく（ショパン）</span>`;
+const KK_PAT = [[1, 1, 1, 1], [.5, .5, 1, .5, .5, 1], [2, 1, 1], [1, 1, 2], [.5, .5, .5, .5, 2], [1, .5, .5, 1, 1]];
+/* 仮の 伴奏 1小節（4拍）：みぎては くろい けんばんの 3れん16ぶ（1拍に 6つ）、ひだりては ブン・チャッ。
+   Ges-dur（くろい けんばんの ドレミ）：I（ソ♭・シ♭・レ♭）と V（レ♭・ラ♭・ファ）を 1小節ずつ */
+const KK_RH = [[85, 82, 78, 75, 73, 70], [78, 75, 73, 70, 66, 70]];      /* I：上から おりて すこし もどる */
+const KK_RH5 = [[80, 77, 73, 70, 68, 73], [73, 70, 68, 66, 68, 70]];     /* V */
+function kokkenBar(at, idx) {
+  const B = R4_BEAT, five = idx % 2 === 1, rh = five ? KK_RH5 : KK_RH, s = B / 6;
+  for (let b = 0; b < 4; b++) rh[b % 2].forEach((m, j) => P.play(m, at + b * B + j * s, s * 1.6, j ? .035 : .05));
+  const bass = five ? 37 : 42, ch = five ? [56, 61, 65] : [58, 61, 66];
+  [0, 2].forEach(b => P.play(bass, at + b * B, B * .5, .14)); [1, 3].forEach(b => P.chord(ch, at + b * B, B * .3, .05));
+}
+const KK_AUDIO = { audio: "kokken/kokken-80.mp3", audioBars: 8, backing: kokkenBar, meter: 4, pat: KK_PAT, tag: KK_TAG, noStrip: true };
+SCENES.kk0 = sc => {
+  missReset("kk");
+  sc.innerHTML = KK_TAG + heroN("ショパンの「くろい けんばんの きょく」だよ。<br>みぎては ほとんど くろい けんばん だけで ひく きょく なんだ。<br>きいてみよう！");
+  const kb = keyboard(60, 2, m => gp(m, .5, .22)); kb.classList.add("tall"); sc.appendChild(kb);
+  const b = document.createElement("button"); b.className = "btn"; b.textContent = "▶ きく";
+  b.onclick = () => { P.ac(); for (let i = 0; i < 2; i++) kokkenBar(.2 + i * 4 * R4_BEAT, i); groupsIn(60, 2).forEach(g => g.keys.forEach(k => { kb.els[k].classList.add("glow2"); sT(() => kb.els[k].classList.remove("glow2"), 6000); })); };
+  sc.appendChild(b); next(sc, "やってみる", "kka");
+};
+SCENES.kka = sc => rhythmCopy(sc, Object.assign({ scene: "kka", hand: "R", low: 60, next: "kkb",
+  intro: "ショパンの きょくに あわせて、くりーとの まねっこ！<br>みぎてで、ふたつの くろい けんばんを ひいてね。" }, KK_AUDIO));
+SCENES.kkb = sc => rhythmCopy(sc, Object.assign({ scene: "kkb", hand: "L", low: 36, next: "kkend",
+  intro: "こんどは ひだりて だよ。<br>ショパンに あわせて、まねっこ してね。" }, KK_AUDIO));
+SCENES.kkend = sc => {
+  sc.innerHTML = KK_TAG + heroN("ショパンの きょくで、リズムの まねっこ できたね！<br>かっこいい！", "dance");
+  P.chord([42, 58, 61, 66], 0, 1.6, .2);
+  lessonResult(sc, "kk", "kk0", null, "");
+};
 
 SCENES.r4end = sc => {
   sc.innerHTML = R4_TAG + heroN("ふたつは いい、みっつは ダメ、ばっちり だね！<br>リズムも じょうず！<br>よく がんばりました！ また あした、あおうね！", "dance");
