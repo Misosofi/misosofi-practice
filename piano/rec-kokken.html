@@ -49,6 +49,7 @@ button{font:inherit;font-weight:900;border:0;border-radius:14px;min-height:48px;
 </head>
 <body>
 <div class="wrap">
+  <a href="rokuon.html" style="display:inline-block;padding:8px 0;color:#2F6E9C;font-weight:700;text-decoration:none">← 録音部屋</a>
   <h1>🎹 ショパン「黒鍵のエチュード」の録音（リズムの まねっこの 伴奏）</h1>
   <p class="lead">ピアノ導入アプリの「ショパンで リズムの まねっこ」で、こどもが くろい けんばんで タン・タタ を ひく うしろに ながす 伴奏です。<b>テンポ80（4分音符）</b>で、ゆっくりめに ひいてください。<br>「● 録音」を1回押すと、ピッ・ピッ・ピッ・ピッ と4つ鳴ります（大きな数字 1・2・3・4）。そのあと音は止まり、画面の 数字（小節・拍）が テンポ80で 進むので、それに合わせて <b>曲の はじめから 2拍子の 16小節</b>（4拍子で 数えて 8小節＝約24秒）を ひいてください。くりかえして ながすので、さいごの 小節の あとは のばさずに 止めてね。終わると自動で止まります。<br>スマホは ピアノの 近くに おいてください。2回とって、よいほうを つかいます。全部できたら、いちばん下の「まとめて送る」→「コピー」で、Claude のチャット（🥁リズム）に貼りつけてね。<br>※ ほかの録音とは 別のページ・別の保存場所です。</p>
   <div class="prog"><span id="cnt">0 / 0</span><div class="bar"><i id="bar"></i></div></div>
@@ -191,7 +192,7 @@ function showLink(url, n) {
   const box = document.getElementById("linkbox"); box.hidden = false;
   box.querySelector(".lt").textContent = `${n}個の声を送れる形にしました。下の「コピー」を押して、Claude のチャット（🥁リズム）に貼りつけて送ってください。`;
   const b = box.querySelector("button"); b.textContent = "📋 コピー";
-  b.onclick = async () => { try { await navigator.clipboard.writeText("🥁 いちにさんし の声：" + url); b.textContent = "✓ コピーしました。チャットに貼りつけてね"; } catch (e) { box.querySelector("textarea").hidden = false; box.querySelector("textarea").value = url; box.querySelector("textarea").select(); b.textContent = "下の文字を長押ししてコピーしてね"; } };
+  b.onclick = async () => { try { await navigator.clipboard.writeText("🎹 黒鍵のエチュード：" + url); b.textContent = "✓ コピーしました。チャットに貼りつけてね"; } catch (e) { box.querySelector("textarea").hidden = false; box.querySelector("textarea").value = url; box.querySelector("textarea").select(); b.textContent = "下の文字を長押ししてコピーしてね"; } };
 }
 document.getElementById("send").onclick = async () => {
   await stopCur();
@@ -205,7 +206,7 @@ document.getElementById("send").onclick = async () => {
   let url = null; try { url = await uploadZip(file); } catch (e) { }
   if (url) { msg(""); showLink(url, order.length); return; }
   msg("練習アプリにログインしていないので、ファイルで送ります");
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "いちにさんし の声" }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "黒鍵のエチュード" }); return; } catch (e) { if (e.name === "AbortError") return; } }
   const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
 };
 
