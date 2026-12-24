@@ -6,7 +6,7 @@
    ids：その録音で数える番号の形（同じ db を何ページかで使っているときに分ける）／n：録る数 */
 window.ROKUON = [
   { kind: "piano", state: "wait", page: "rec-kokken.html", db: "miso-kokken", n: 2, title: "黒鍵のエチュード", use: "ピアノ導入アプリ「ショパンで リズムの まねっこ」の伴奏", how: "テンポ80・約24秒を2回" },
-  { kind: "piano", state: "making", page: "rec-mary.html", db: "miso-mary", title: "メリーさんの羊", use: "聞いて歌って弾くゲームのお手本" },
+  { kind: "piano", state: "making", page: "rec-mary.html", db: "miso-mary", n: 3, title: "メリーさんの羊", use: "聞いて歌って弾くゲームのお手本" },
   { kind: "piano", state: "check", page: "rec-3oct.html", db: "miso-3oct-v5", n: 14, title: "白鍵3オクターブのまねっこ", use: "コース1の音当ての前にやる、まねっこのお手本", how: "ピアノで弾いて、音の名前を歌う。1本約1分を14本" },
   { kind: "uta", state: "wait", page: "rec-koe-mihon.html", db: "miso-koe-mihon", ids: "^P1", n: 18, title: "「こえで おとあて」の聞き取りの見本", use: "ゲームが本物の声を聞き分けられるか確かめる（ゲームの中では流れません）", how: "ページの①〜③、18こ" },
   { kind: "hanashi", state: "wait", page: "rec-koe.html", db: "miso-koe", ids: "^(A|B|C[123]$)", n: 17, title: "「こえで おとあて」のガイドの声", use: "字の読めない子に流れる案内の声", how: "短い文を17こ。ページのC4「きこえた おとの なまえを…」は、今は使っていません" },
