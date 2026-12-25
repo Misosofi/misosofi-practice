@@ -13,7 +13,7 @@ window.ROKUON = [
   { kind: "uta", state: "wait", page: "rec-koe-mihon.html", db: "miso-koe-mihon", ids: "^P1", n: 18, title: "「こえで おとあて」の聞き取りの見本", use: "ゲームが本物の声を聞き分けられるか確かめる（ゲームの中では流れません）", how: "ページの①〜③、18こ" },
   { kind: "hanashi", state: "wait", page: "rec-koe.html", db: "miso-koe", ids: "^(A|B|C[123]$)", n: 17, title: "「こえで おとあて」のガイドの声", use: "字の読めない子に流れる案内の声", how: "短い文を17こ。ページのC4「きこえた おとの なまえを…」は、今は使っていません" },
   { kind: "hanashi", state: "wait", page: "rec-rela.html", db: "miso-rela", n: 9, title: "Re の発音練習の動画・日本語のナレーション", use: "日本語の子に出す「Let's speak English!」Re の練習動画（英語は Emma の声）", how: "短い文を9こ・1つ1〜3秒" },
-  { kind: "hanashi", state: "making", page: "https://members-staging.misosofimethod.com/?msh_zoonames=1", login: true, wait: "テストサイトに入るのを待っています", title: "どうぶつえん：名前の声（1〜2人で試す用）", use: "どうぶつえんを開いた子に流れる「◯◯くん、こんにちは！」の声", how: "テストサイトのページです。ここで録った声は本番には入りません。全員分は、本番に出たあとに録ります" },
+  { kind: "hanashi", state: "wait", page: "https://members-staging.misosofimethod.com/?msh_zoonames=1", login: true, title: "どうぶつえん：名前の声（1〜2人で試す用）", use: "どうぶつえんを開いた子に流れる「◯◯くん、こんにちは！」の声", how: "テストサイトのページです。ここで録った声は本番には入りません。全員分は、本番に出たあとに録ります" },
   { kind: "kyoku", state: "open", page: "rec-kyoku.html", db: "miso-kyoku", title: "曲を録る・できた曲を入れる", use: "カラオケやリズム打ちに使う新しい曲", how: "ピアノや鼻歌で録るか、できた曲のファイルを選ぶ。1曲ずつ名前を付けられます" },
 
   { kind: "hanashi", state: "check", page: "rec-promo.html", title: "教材紹介動画の声（11月）" },
