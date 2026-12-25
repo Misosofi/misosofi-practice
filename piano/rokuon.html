@@ -60,8 +60,9 @@ function card(x) {
   c.append(el("div", "t", x.title), el("div", "u", x.use));
   if (x.how) c.append(el("div", "h", x.how));
   if (x.state === "check") c.append(el("div", "u", "※ 前に届いたかどうかは、記録で確かめられていません"));
-  const row = el("div", "row"), n = el("div", "n", making ? "録音ページを作っている途中です" : "");
-  row.append(n); if (!making) { row.append(el("div", "go", x.kind === "kyoku" ? "開く" : "● 録る")); counters.push([x, n]); }
+  if (x.login) c.append(el("div", "u", "※ 先生のログインが要ります"));
+  const row = el("div", "row"), n = el("div", "n", making ? (x.wait || "録音ページを作っている途中です") : "");
+  row.append(n); if (!making) { row.append(el("div", "go", x.kind === "kyoku" ? "開く" : "● 録る")); if (x.db) counters.push([x, n]); }
   c.append(row); return c;
 }
 async function count() {
