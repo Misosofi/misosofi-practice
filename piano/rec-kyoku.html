@@ -180,6 +180,6 @@ document.getElementById("send").onclick = async () => {
 };
 openDB().then(dbAll).then(all => { Object.keys(all).sort().forEach(id => addRow(id, all[id])); if (!Object.keys(all).length) addRow("01"); });
 </script>
-<script src="rokuon-save.js?v=1" data-db="miso-kyoku"></script>
+<script src="rokuon-save.js?v=2" data-db="miso-kyoku"></script>
 </body>
 </html>

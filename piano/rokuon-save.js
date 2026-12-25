@@ -2,6 +2,8 @@
    保存する場所：Supabase の recordings／<ログインした人>／rokuon／<IndexedDB 名>／<番号>__<中身のしるし>.<拡張子>
    ・ファイル名に中身のしるし（SHA-256 の頭）を入れるので、録り直しは別のファイルになる。前の録音は上書きも削除もしない。
    ・「保存ずみ」は、保存場所の一覧をもう一度読み、名前と大きさが合ったものだけ。
+   受け取り：録音部屋で「受け取りのリンク」を一度作ると、rokuon-all/index.json（全部の録音の、期限つきリンクの一覧）を録るたびに作り直す。
+   リンクは同じ場所を指すので、渡すのは最初の1回だけ。リンクを知っている人は録音を聞けるので、公開の場所に書かない。
    録音ページでは <script src="rokuon-save.js" data-db="miso-xxx"></script> を最後に置く。 */
 "use strict";
 window.MISO_SAVE = (() => {
@@ -55,10 +57,38 @@ window.MISO_SAVE = (() => {
     if (sent) files = await list(s, folder);
     const ok = new Set(Object.keys(local).filter(id => has(files, names[id], local[id])));
     err = Object.keys(local).every(id => ok.has(id)) ? null : err || new Error("not saved");
-    return { ok, files: newest(files), err };
+    return { ok, files: newest(files), err, sent };
   }
   async function get(s, db, name) { const r = await fetch(`${base()}/authenticated/recordings/${s.user.id}/rokuon/${db}/${name}`, { headers: head(s) }); if (!r.ok) throw new Error("get " + r.status); return r.blob(); }
-  return { session, list, sync, get };
+  /* ---- 受け取りのリンク ---- */
+  const ALL = "rokuon-all", YEAR = 60 * 60 * 24 * 365;
+  const post = (s, path, type, body) => fetch(`${base()}/recordings/${s.user.id}/${path}`, { method: "POST", headers: { ...head(s), "Content-Type": type, "cache-control": "max-age=0" }, body });
+  const isShared = async s => (await list(s, ALL)).some(f => f.name === "on.txt");
+  async function folders(s) {
+    const r = await fetch(base() + "/list/recordings", { method: "POST", headers: { ...head(s), "Content-Type": "application/json" }, body: JSON.stringify({ prefix: `${s.user.id}/rokuon`, limit: 1000, offset: 0 }) });
+    if (!r.ok) throw new Error("list " + r.status); return (await r.json()).filter(x => !x.metadata).map(x => x.name);
+  }
+  async function writeIndex(s) {
+    const items = [];
+    for (const db of await folders(s)) { const m = newest(await list(s, "rokuon/" + db)); for (const id in m) items.push({ db, id, name: m[id].name, at: m[id].created_at, size: Number(m[id].metadata.size), path: `${s.user.id}/rokuon/${db}/${m[id].name}` }); }
+    if (items.length) {
+      const r = await fetch(base() + "/sign/recordings", { method: "POST", headers: { ...head(s), "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: YEAR, paths: items.map(x => x.path) }) });
+      if (!r.ok) throw new Error("sign " + r.status);
+      const u = {}; (await r.json()).forEach(x => { const v = x.signedURL || x.signedUrl; if (v) u[x.path] = C.supabaseUrl + "/storage/v1" + (v.startsWith("/") ? v : "/" + v); });
+      items.forEach(x => { x.url = u[x.path]; delete x.path; if (!x.url) throw new Error("sign"); });
+    }
+    /* 消すのは前の一覧（index.json）だけ。録音は消さない */
+    await fetch(`${base()}/recordings/${s.user.id}/${ALL}/index.json`, { method: "DELETE", headers: head(s) });
+    const p = await post(s, ALL + "/index.json", "application/json", JSON.stringify({ made: new Date().toISOString(), items })); if (!p.ok) throw new Error("index " + p.status);
+  }
+  async function share(s) {
+    await writeIndex(s);
+    const r = await fetch(`${base()}/sign/recordings/${s.user.id}/${ALL}/index.json`, { method: "POST", headers: { ...head(s), "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: YEAR }) });
+    if (!r.ok) throw new Error("sign " + r.status); const j = await r.json(), u = j.signedURL || j.signedUrl; if (!u) throw new Error("sign");
+    if (!await isShared(s)) { const o = await post(s, ALL + "/on.txt", "text/plain", "on"); if (!o.ok) throw new Error("on " + o.status); }
+    return C.supabaseUrl + "/storage/v1" + (u.startsWith("/") ? u : "/" + u);
+  }
+  return { session, list, sync, get, isShared, writeIndex, share };
 })();
 
 /* ---- 録音ページの中での動き ---- */
@@ -73,6 +103,7 @@ window.MISO_SAVE = (() => {
   const login = () => { const a = document.createElement("a"); a.href = "../index.html"; a.textContent = "練習アプリにログイン"; return a; };
   const localNow = () => { const o = {}; if (music) { for (const id in songs) if (songs[id].blob) o[id] = songs[id].blob; } else for (const id in rows) if (clips[id]) o[id] = clips[id]; return o; };
   const label = (id, on) => { const row = rows[id]; if (!row) return; let e = row.querySelector(".sv"); if (!on) { if (e) e.remove(); return; } if (!e) { e = document.createElement("div"); e.className = "sv"; row.append(e); } e.textContent = "✓ 録音ずみ・保存ずみ"; };
+  const $send = document.getElementById("send"); let shared = null, stale = false, idx = 0;
   let ready = false, busy = false, again = false, timer = 0, first = true;
   const later = ms => { clearTimeout(timer); timer = setTimeout(run, ms); };
   async function run() {
@@ -91,6 +122,9 @@ window.MISO_SAVE = (() => {
       if (r.err) say(`${n}こ保存ずみ。保存できていない録音があります。`, true, button("もう一度保存する", run));
       else say(!n ? "録ると、自動で保存します。" : n >= all ? `✓ 全部 録音ずみ・保存ずみ（${n}こ）` : `${n} / ${all} 保存ずみ`);
       if (first) { first = false; next(n, all); }
+      if (shared === null || r.sent) shared = await S.isShared(s);
+      $send.hidden = shared && !r.err;
+      if (r.sent) stale = true; if (stale && shared) { clearTimeout(idx); idx = setTimeout(async () => { try { await S.writeIndex(await S.session()); stale = false; } catch (e) { } }, 3000); }
     } catch (e) { say("保存場所につながりませんでした。録音はこのスマホに残っています。", true, button("もう一度保存する", run)); }
     finally { busy = false; if (again) later(300); }
   }

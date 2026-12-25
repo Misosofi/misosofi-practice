@@ -33,6 +33,7 @@ a.card:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
 .bar{background:#fff;border-radius:14px;padding:12px 14px;font-size:15px;font-weight:700;line-height:1.6;margin:8px 0}
 .bar.warn{box-shadow:0 0 0 2px var(--rose)}
 .bar a,.bar button{display:inline-flex;align-items:center;font:inherit;color:#fff;background:var(--sky2);border:0;border-radius:12px;min-height:46px;padding:0 16px;margin-top:8px;text-decoration:none}
+.bar button[disabled]{opacity:.6}
 .box{background:#fff;border-radius:18px;padding:2px 14px;box-shadow:0 3px 0 var(--line)}
 .box .old:first-child{border-top:0}
 .old small.ok{color:var(--leaf);font-weight:700}
@@ -46,12 +47,13 @@ summary{font-weight:900;font-size:16px;padding:12px 0;cursor:pointer}
 <div class="wrap">
   <h1>🎙 あつーんの録音部屋</h1>
   <div id="bar" class="bar" role="status" hidden></div>
+  <div id="give" class="bar" hidden></div>
   <div id="list"></div>
   <section id="fin" hidden><h2>✓ 録音ずみ・保存ずみ</h2><div class="box" id="finlist"></div></section>
   <details id="oldbox" hidden><summary>前に作った録音ページ（届いたか分からないもの）</summary><div id="old"></div></details>
 </div>
 <script src="../config.js"></script>
-<script src="rokuon-save.js?v=1"></script>
+<script src="rokuon-save.js?v=2"></script>
 <script>
 "use strict";
 const KINDS = [["piano", "🎹 ピアノ"], ["uta", "🎤 歌"], ["hanashi", "🎙 ナレーション"], ["kyoku", "🎼 曲作り"]];
@@ -98,6 +100,21 @@ function draw() {
 }
 function bar(text, warn, act) { const b = $("bar"); b.hidden = !text; b.className = "bar" + (warn ? " warn" : ""); b.textContent = text || ""; if (act) b.append(el("br"), act); }
 const again = () => { const b = el("button", "", "もう一度保存する"); b.type = "button"; b.onclick = count; return b; };
+/* 受け取りのリンク：作るのは最初の1回だけ。押した時にリンクを作り、次の「コピー」で写す（iPhone は押した直後しかコピーできない） */
+let giving = false;
+function give(on) {
+  const g = $("give"); if (giving) return; g.hidden = false; g.textContent = on ? "" : "録音を自動で受け取れるようにします。リンクを一度だけ、Claude のチャットに貼ってください。";
+  const b = el("button", "", on ? "受け取りのリンクをもう一度作る" : "受け取りのリンクを作る"); b.type = "button"; if (!on) g.append(el("br")); g.append(b);
+  if (on) $("oldbox").after(g);
+  b.onclick = async () => {
+    giving = true; b.disabled = true; b.textContent = "作っています…";
+    try {
+      const s = await window.MISO_SAVE.session(); if (!s) throw new Error("login"); const url = await window.MISO_SAVE.share(s);
+      b.disabled = false; b.textContent = "📋 コピー";
+      b.onclick = async () => { try { await navigator.clipboard.writeText("🎙 録音部屋の受け取りのリンク：" + url); b.textContent = "✓ コピーしました。Claude のチャットに貼ってください"; } catch (e) { const a = el("textarea"); a.readOnly = true; a.value = url; a.style.cssText = "width:100%;height:70px;margin-top:8px;font-size:12px"; g.append(a); a.select(); b.textContent = "下の文字を長押ししてコピーしてください"; } };
+    } catch (e) { giving = false; b.disabled = false; b.textContent = "作れませんでした。もう一度押してください"; }
+  };
+}
 let busy = false;
 async function count() {
   const L = window.ROKUON; if (!L || busy) return; busy = true;
@@ -121,6 +138,7 @@ async function count() {
         state.set(x, v);
       } catch (e) { bad = true; }
     }));
+    try { const on = await M.isShared(s); if (on) await M.writeIndex(s); give(on); } catch (e) { bad = true; }
     draw(); if (bad) bar("保存を確かめられていない録音があります。", true, again()); else bar("");
   } finally { busy = false; }
 }

@@ -7,7 +7,7 @@
    login：先生のログインが要る会員サイトのページ（db なし。数は部屋から読めない。子どもの名前など、公開できないものはここに書かず、リンクだけ）
    save：保存場所の名前が db とちがうときだけ（ページの data-db と同じにする）／zip：「まとめて送る」で上がるファイルの "フォルダ/名前の頭"（前に送ったかを見る）
    kept：音がもうアプリ（GitHub）に入っているもの。state が "done" でも、kept か zip で確かめられたものだけ「保存ずみ」と出る
-   録音ページの最後には <script src="rokuon-save.js?v=1" data-db="db の名前"></script> を置く（録るたびに自動で保存し、続きから開く）
+   録音ページの最後には <script src="rokuon-save.js?v=2" data-db="db の名前"></script> を置く（録るたびに自動で保存し、続きから開く）
    wait：state が "making" のときに出す文（なければ「録音ページを作っている途中です」） */
 window.ROKUON = [
   { kind: "piano", state: "wait", page: "rec-kokken.html", db: "miso-kokken", n: 2, title: "黒鍵のエチュード", use: "ピアノ導入アプリ「ショパンで リズムの まねっこ」の伴奏", how: "テンポ80・約24秒を2回" },
