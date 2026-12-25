@@ -15,6 +15,7 @@ window.ROKUON = [
   { kind: "hanashi", state: "wait", page: "rec-button.html", db: "miso-button", n: 8, title: "宿題のボタンの声", use: "字の読めない子が、一人で宿題をするときに流れる声", how: "短い言葉を8こ・1つ1〜3秒" },
   { kind: "hanashi", state: "wait", page: "rec-rela.html", db: "miso-rela", n: 9, title: "Re の発音練習の動画・日本語のナレーション", use: "日本語の子に出す「Let's speak English!」Re の練習動画（英語は Emma の声）", how: "短い文を9こ・1つ1〜3秒" },
   { kind: "hanashi", state: "wait", page: "rec-riron.html", db: "miso-riron", n: 5, title: "音楽理論のテスト動画・質問の声", use: "テスト動画25本のうち、まだ声が入っていない5本（リンゴ2つ・むしさん・ちょうちょうさん・がっき）", how: "短い文を5こ・1つ2〜3秒" },
+  { kind: "hanashi", state: "wait", page: "rec-ehon3.html", db: "miso-ehon3", n: 38, title: "ピアノのえほん チャプター3・ショパンの声", use: "ピアノ導入アプリの、まだ日本語の声が入っていないところ（くりーとの声）", how: "短い文を38こ。途中でやめても、録った分は残ります" },
   { kind: "hanashi", state: "wait", page: "https://members-staging.misosofimethod.com/?msh_zoonames=1", login: true, title: "どうぶつえん：名前の声（1〜2人で試す用）", use: "どうぶつえんを開いた子に流れる「◯◯くん、こんにちは！」の声", how: "テストサイトのページです。ここで録った声は本番には入りません。全員分は、本番に出たあとに録ります" },
   { kind: "kyoku", state: "open", page: "rec-kyoku.html", db: "miso-kyoku", title: "曲を録る・できた曲を入れる", use: "カラオケやリズム打ちに使う新しい曲", how: "ピアノや鼻歌で録るか、できた曲のファイルを選ぶ。1曲ずつ名前を付けられます" },
 
@@ -26,5 +27,5 @@ window.ROKUON = [
   { kind: "hanashi", state: "done", page: "rec-ichini.html", title: "いちにさんし" },
   { kind: "hanashi", state: "done", page: "rec-story.html", title: "お話の声（たーあー）" },
   { kind: "hanashi", state: "check", page: "rec-rhythm.html", title: "リズムの声（Book 1）" },
-  { kind: "hanashi", state: "done", page: "rec.html", title: "ピアノのえほんの声" }
+  { kind: "hanashi", state: "done", page: "rec.html", title: "ピアノのえほんの声（チャプター1・2）" }
 ];
