@@ -26,7 +26,16 @@ a.card:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
 .n{font-size:14px;font-weight:700;color:var(--ink2);line-height:1.4}
 .n.all{color:var(--leaf)}
 .go{flex:none;background:var(--rose);color:#fff;font-weight:900;font-size:16px;border-radius:14px;min-height:46px;padding:0 18px;display:flex;align-items:center}
+.go.more{background:var(--sky2)}
 .making{opacity:.75}
+.meter{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;width:0;background:var(--leaf)}
+.bar{background:#fff;border-radius:14px;padding:12px 14px;font-size:15px;font-weight:700;line-height:1.6;margin:8px 0}
+.bar.warn{box-shadow:0 0 0 2px var(--rose)}
+.bar a,.bar button{display:inline-flex;align-items:center;font:inherit;color:#fff;background:var(--sky2);border:0;border-radius:12px;min-height:46px;padding:0 16px;margin-top:8px;text-decoration:none}
+.box{background:#fff;border-radius:18px;padding:2px 14px;box-shadow:0 3px 0 var(--line)}
+.box .old:first-child{border-top:0}
+.old small.ok{color:var(--leaf);font-weight:700}
 details{margin-top:28px;background:#fff;border-radius:18px;padding:4px 14px;box-shadow:0 3px 0 var(--line)}
 summary{font-weight:900;font-size:16px;padding:12px 0;cursor:pointer}
 .old{display:block;padding:12px 0;border-top:1px solid var(--line);color:var(--sky2);font-weight:700;font-size:15px;line-height:1.5}
@@ -36,52 +45,88 @@ summary{font-weight:900;font-size:16px;padding:12px 0;cursor:pointer}
 <body>
 <div class="wrap">
   <h1>🎙 あつーんの録音部屋</h1>
-  <p class="lead">録音するものを全部ここに集めています。録った数は、このスマホに残っている分です。</p>
+  <div id="bar" class="bar" role="status" hidden></div>
   <div id="list"></div>
-  <details><summary>前に作った録音ページ</summary><div id="old"></div></details>
+  <section id="fin" hidden><h2>✓ 録音ずみ・保存ずみ</h2><div class="box" id="finlist"></div></section>
+  <details id="oldbox" hidden><summary>前に作った録音ページ（届いたか分からないもの）</summary><div id="old"></div></details>
 </div>
+<script src="../config.js"></script>
+<script src="rokuon-save.js?v=1"></script>
 <script>
 "use strict";
 const KINDS = [["piano", "🎹 ピアノ"], ["uta", "🎤 歌"], ["hanashi", "🎙 ナレーション"], ["kyoku", "🎼 曲作り"]];
+const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-/* 録った番号を読むだけ。まだ無い保存場所は作らない（ここで空の場所を作ると、録音ページのほうが保存できなくなる） */
-const keysOf = name => new Promise(ok => {
-  let r; try { r = indexedDB.open(name); } catch (e) { return ok([]); }
+/* このスマホの録音を読むだけ。まだ無い保存場所は作らない（ここで空の場所を作ると、録音ページのほうが保存できなくなる） */
+const readDB = name => new Promise(ok => {
+  let r; try { r = indexedDB.open(name); } catch (e) { return ok({}); }
   r.onupgradeneeded = () => r.transaction.abort();
-  r.onerror = e => { e.preventDefault(); ok([]); };
-  r.onsuccess = () => { const db = r.result; let q;
-    try { q = db.transaction("clips").objectStore("clips").getAllKeys(); } catch (e) { db.close(); return ok([]); }
-    q.onsuccess = () => { db.close(); ok(q.result.map(String)); }; q.onerror = () => { db.close(); ok([]); }; };
+  r.onerror = e => { e.preventDefault(); ok({}); };
+  r.onsuccess = () => { const db = r.result, out = {}; let c;
+    try { c = db.transaction("clips").objectStore("clips").openCursor(); } catch (e) { db.close(); return ok({}); }
+    c.onsuccess = () => { const k = c.result; if (k) { const b = k.value && k.value.blob !== undefined ? k.value.blob : k.value; if (b instanceof Blob) out[String(k.key)] = b; k.continue(); } else { db.close(); ok(out); } };
+    c.onerror = () => { db.close(); ok({}); }; };
 });
-const counters = [];
+/* 1つの録音の様子：have＝録れている番号、saved＝保存場所で確かめた番号、zip＝前にまとめて送った日 */
+const state = new Map(), st = x => state.get(x) || { have: 0, saved: 0 };
+const finished = x => !!(x.n && st(x).saved >= x.n);
 function card(x) {
-  const making = x.state === "making", c = el(making ? "div" : "a", "card" + (making ? " making" : ""));
-  if (!making) c.href = x.page;
-  c.append(el("div", "t", x.title), el("div", "u", x.use));
-  if (x.how) c.append(el("div", "h", x.how));
-  if (x.state === "check") c.append(el("div", "u", "※ 前に届いたかどうかは、記録で確かめられていません"));
+  const s = st(x), making = x.state === "making", c = el(making ? "div" : "a", "card" + (making ? " making" : "")); if (!making) c.href = x.page;
+  c.append(el("div", "t", x.title), el("div", "u", x.use)); if (x.how) c.append(el("div", "h", x.how));
+  if (s.zip) c.append(el("div", "u", `※ ${s.zip}に、まとめて送った録音が保存されています`));
+  else if (x.state === "check") c.append(el("div", "u", "※ 前に届いたかどうかは、記録で確かめられていません"));
   if (x.login) c.append(el("div", "u", "※ 先生のログインが要ります"));
-  const row = el("div", "row"), n = el("div", "n", making ? (x.wait || "録音ページを作っている途中です") : "");
-  row.append(n); if (!making) { row.append(el("div", "go", x.kind === "kyoku" ? "開く" : "● 録る")); if (x.db) counters.push([x, n]); }
+  const all = x.n && s.have >= x.n;
+  let text = making ? (x.wait || "録音ページを作っている途中です") : "";
+  if (x.db && x.n) text = all ? `✓ ${x.n}こ全部録れました（保存ずみ ${s.saved}こ）` : `${s.have} / ${x.n}こ` + (s.have ? `録れました（保存ずみ ${s.saved}こ）` : "");
+  else if (x.db && s.have) text = `${s.have}曲（保存ずみ ${s.saved}曲）`;
+  if (x.n && s.have) { const m = el("div", "meter"), i = el("i"); i.style.width = Math.min(100, s.have / x.n * 100) + "%"; m.append(i); c.append(m); }
+  const row = el("div", "row"); row.append(el("div", "n" + (all ? " all" : ""), text));
+  if (!making) { const more = x.login || (x.n && s.have > 0); row.append(el("div", "go" + (more ? " more" : ""), x.kind === "kyoku" ? "開く" : all ? "聞く" : more ? "続きを録る" : "● 録る")); }
   c.append(row); return c;
 }
-async function count() {
-  for (const [x, n] of counters) {
-    const re = new RegExp(x.ids || "."), k = (await keysOf(x.db)).filter(v => re.test(v)).length;
-    n.textContent = x.n ? (k >= x.n ? `✓ ${x.n}こ録れています。送るのもこの中から` : `${k} / ${x.n}`) : (k ? `${k}曲` : "");
-    n.classList.toggle("all", !!x.n && k >= x.n);
-  }
-}
+function line(x, note, ok) { const a = el("a", "old", x.title); a.href = x.page; a.append(el("small", ok ? "ok" : "", note)); return a; }
 function draw() {
-  const L = window.ROKUON, list = document.getElementById("list"), old = document.getElementById("old");
+  const L = window.ROKUON, list = $("list"); list.textContent = ""; $("finlist").textContent = ""; $("old").textContent = "";
   if (!L) { list.append(el("p", "lead", "一覧を読みこめませんでした。ページを開き直してください。")); return; }
-  const now = L.filter(x => x.use);
-  KINDS.forEach(([k, name]) => { const a = now.filter(x => x.kind === k && x.state !== "done"); if (!a.length) return; list.append(el("h2", "", name)); a.forEach(x => list.append(card(x))); });
-  L.filter(x => !x.use || x.state === "done").forEach(x => { const a = el("a", "old", x.title); a.href = x.page; a.append(el("small", "", x.state === "done" ? "録音は届いています" : "届いたかどうかは、記録で確かめられていません")); old.append(a); });
-  count();
+  /* 「保存ずみ」と書くのは、保存場所で確かめたものと、アプリの中に音が入っているもの（kept）だけ */
+  const fin = x => finished(x) || (x.state === "done" && (x.kept || st(x).zip));
+  KINDS.forEach(([k, name]) => { const a = L.filter(x => x.use && x.kind === k && x.state !== "done" && !fin(x)); if (!a.length) return; list.append(el("h2", "", name)); a.forEach(x => list.append(card(x))); });
+  L.filter(fin).forEach(x => $("finlist").append(line(x, finished(x) ? `✓ ${x.n}こ全部 保存ずみ` : x.kept ? "✓ 保存ずみ（アプリに入っています）" : `✓ 保存ずみ（${st(x).zip}に送った分）`, true)));
+  L.filter(x => !fin(x) && (!x.use || x.state === "done")).forEach(x => $("old").append(line(x, st(x).zip ? `${st(x).zip}に送った録音が保存されています` : x.state === "done" ? "録音は届いています" : "届いたかどうかは、記録で確かめられていません")));
+  $("fin").hidden = !$("finlist").children.length; $("oldbox").hidden = !$("old").children.length;
 }
-const s = document.createElement("script"); s.src = "rokuon-list.js?t=" + Date.now(); s.onload = s.onerror = draw; document.head.append(s);
-window.addEventListener("pageshow", e => { if (e.persisted) count(); });
+function bar(text, warn, act) { const b = $("bar"); b.hidden = !text; b.className = "bar" + (warn ? " warn" : ""); b.textContent = text || ""; if (act) b.append(el("br"), act); }
+const again = () => { const b = el("button", "", "もう一度保存する"); b.type = "button"; b.onclick = count; return b; };
+let busy = false;
+async function count() {
+  const L = window.ROKUON; if (!L || busy) return; busy = true;
+  try {
+    const items = L.filter(x => x.db), local = new Map();
+    for (const x of items) { const all = await readDB(x.db), re = new RegExp(x.ids || "."), o = {}; for (const k in all) if (re.test(k)) o[k] = all[k]; local.set(x, o); const n = Object.keys(o).length, old = st(x); state.set(x, { ...old, have: Math.max(n, old.have), saved: old.saved }); }
+    draw();
+    const M = window.MISO_SAVE; let s;
+    try { s = await M.session(); } catch (e) { bar("保存場所につながりませんでした。録音はこのスマホに残っています。", true, again()); return; }
+    if (!s) { state.forEach((v, x) => state.set(x, { have: Object.keys(local.get(x) || {}).length, saved: 0 })); draw(); const a = el("a", "", "練習アプリにログイン"); a.href = "../index.html"; bar("録音を自動で保存するには、ログインが要ります。今の数は、このスマホの中の分だけです。", true, a); return; }
+    bar("保存を確かめています…"); let bad = false;
+    await Promise.all(L.map(async x => {
+      try {
+        const v = { ...st(x) };
+        if (x.zip) { const [folder, name] = x.zip.split("/"), z = (await M.list(s, folder, name)).filter(f => f.name.startsWith(name) && Number(f.metadata.size) > 100).pop(); if (z) { const d = new Date(z.created_at); v.zip = `${d.getMonth() + 1}/${d.getDate()}`; } }
+        if (x.db) {
+          const mine = local.get(x), re = new RegExp(x.ids || "."), r = await M.sync(s, x.save || x.db, mine); if (r.err) bad = true;
+          const far = Object.keys(r.files).filter(k => k !== "songs" && re.test(k)), have = new Set([...Object.keys(mine), ...far]);
+          v.have = have.size; v.saved = [...have].filter(k => mine[k] ? r.ok.has(k) : true).length;
+        }
+        state.set(x, v);
+      } catch (e) { bad = true; }
+    }));
+    draw(); if (bad) bar("保存を確かめられていない録音があります。", true, again()); else bar("");
+  } finally { busy = false; }
+}
+const s = document.createElement("script"); s.src = "rokuon-list.js?t=" + Date.now(); s.onload = s.onerror = () => { draw(); count(); }; document.head.append(s);
+addEventListener("pageshow", e => { if (e.persisted) count(); });
+addEventListener("online", count);
 </script>
 </body>
 </html>

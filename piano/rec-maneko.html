@@ -126,7 +126,7 @@ async function toggleRec(id) {
     stream.getTracks().forEach(t => t.stop());
     const b = new Blob(chunks, { type: rec.mimeType || mime || "audio/mp4" });
     row.classList.remove("rec"); row.querySelector(".r").textContent = "● 録音";
-    if (b.size > 800) { clips[id] = b; await dbPut(id, b); msg(`${id} を保存しました`); } else msg(`${id} がうまく録れませんでした。もう一度どうぞ`);
+    if (b.size > 800) { clips[id] = b; await dbPut(id, b); msg(`${id} を録りました`); } else msg(`${id} がうまく録れませんでした。もう一度どうぞ`);
     refresh();
   };
   rec.start(500); runBeats(id, rec); row.classList.add("rec"); row.querySelector(".r").textContent = "■ 止める"; msg(`${id} 録音中…`);
@@ -225,5 +225,6 @@ document.getElementById("send").onclick = async () => {
 openDB().then(dbAll).then(all => { Object.assign(clips, all); refresh(); });
 refresh();
 </script>
+<script src="rokuon-save.js?v=1" data-db="miso-maneko"></script>
 </body>
 </html>

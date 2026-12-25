@@ -56,7 +56,7 @@ button{font:inherit;font-weight:900;border:0;border-radius:14px;min-height:48px;
 <div class="wrap">
   <a href="rokuon.html" style="display:inline-block;padding:8px 0;color:#2F6E9C;font-weight:700;text-decoration:none">← 録音部屋</a>
   <h1>🎼 曲を録る・できた曲を入れる</h1>
-  <p class="lead">カラオケやリズム打ちに使う曲を入れるページです。1曲に1つ、ピアノや鼻歌を「● 録音」で録るか、「📁 ファイル」でできた曲（mp3・m4a・wav）を選びます。<br>曲の名前と、テンポや使いたい所のメモも書けます。録った分はこのスマホに残ります。「まとめて送る」を押すまで、どこにも送られません。</p>
+  <p class="lead">カラオケやリズム打ちに使う曲を入れるページです。1曲に1つ、ピアノや鼻歌を「● 録音」で録るか、「📁 ファイル」でできた曲（mp3・m4a・wav）を選びます。<br>曲の名前と、テンポや使いたい所のメモも書けます。入れた曲は自動で保存します。</p>
   <div id="list"></div>
   <button type="button" class="add" id="add">＋ もう1曲</button>
 </div>
@@ -180,5 +180,6 @@ document.getElementById("send").onclick = async () => {
 };
 openDB().then(dbAll).then(all => { Object.keys(all).sort().forEach(id => addRow(id, all[id])); if (!Object.keys(all).length) addRow("01"); });
 </script>
+<script src="rokuon-save.js?v=1" data-db="miso-kyoku"></script>
 </body>
 </html>
