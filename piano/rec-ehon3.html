@@ -206,7 +206,7 @@ async function uploadZip(file) {
 }
 function showLink(url, n) {
   const box = document.getElementById("linkbox"); box.hidden = false;
-  box.querySelector(".lt").textContent = `${n}個の声を送れる形にしました。下の「コピー」を押して、Claude のチャット（🎤歌と音当て）に貼りつけて送ってください。`;
+  box.querySelector(".lt").textContent = `${n}個の声を送れる形にしました。下の「コピー」を押して、Claude のチャット「🎙 録音部屋を1つにまとめる」に貼りつけて送ってください。`;
   const b = box.querySelector("button"); b.textContent = "📋 コピー";
   b.onclick = async () => { try { await navigator.clipboard.writeText("🎙 ピアノのえほん チャプター3 の声：" + url); b.textContent = "✓ コピーしました。チャットに貼りつけてね"; } catch (e) { box.querySelector("textarea").hidden = false; box.querySelector("textarea").value = url; box.querySelector("textarea").select(); b.textContent = "下の文字を長押ししてコピーしてね"; } };
 }
