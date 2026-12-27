@@ -18,6 +18,7 @@ window.ROKUON = [
   { kind: "hanashi", state: "wait", page: "rec-button.html", db: "miso-button", n: 8, title: "宿題のボタンの声", use: "字の読めない子が、一人で宿題をするときに流れる声", how: "短い言葉を8こ・1つ1〜3秒" },
   { kind: "hanashi", state: "wait", page: "rec-rela.html", db: "miso-rela", n: 9, title: "Re の発音練習の動画・日本語のナレーション", use: "日本語の子に出す「Let's speak English!」Re の練習動画（英語は Emma の声）", how: "短い文を9こ・1つ1〜3秒" },
   { kind: "hanashi", state: "wait", page: "rec-riron.html", db: "miso-riron", n: 5, title: "音楽理論のテスト動画・質問の声", use: "テスト動画25本のうち、まだ声が入っていない5本（リンゴ2つ・むしさん・ちょうちょうさん・がっき）", how: "短い文を5こ・1つ2〜3秒" },
+  { kind: "hanashi", state: "wait", page: "rec-riron2.html", db: "miso-riron2", n: 10, title: "音楽理論のテスト動画・質問の声（英語・スペイン語）", use: "英語とスペイン語のテスト動画のうち、まだ声が入っていない問題（リンゴ2つ・むしさん・ちょうちょうさん・がっき）", how: "短い文を10こ（英語5・スペイン語5）・1つ2〜3秒" },
   { kind: "hanashi", state: "wait", page: "rec-ehon3.html", db: "miso-ehon3", n: 38, title: "ピアノのえほん チャプター3・ショパンの声", use: "ピアノ導入アプリの、まだ日本語の声が入っていないところ（くりーとの声）", how: "短い文を38こ。途中でやめても、録った分は残ります" },
   { kind: "hanashi", state: "wait", page: "rec-onpu.html", db: "miso-onpu", n: 8, title: "おんぷの なまえで コインおとしの声", use: "いまは機械の声が読んでいるところ（先生だけの試しのゲーム・生徒には出ていません）", how: "短い文を8こ・1つ1〜3秒" },
   { kind: "hanashi", state: "making", wait: "本番のアプリに入るのを待っています。入ったら押せるようになります", page: "https://members-staging.misosofimethod.com/?msh_zoonames=1", login: true, title: "どうぶつえん：名前の声", use: "どうぶつえんを開いた子に流れる「◯◯くん、こんにちは！」の声", how: "何人録れたかは、開いた画面に出ます" },
